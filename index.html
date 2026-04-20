@@ -1,0 +1,2966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404: Degree Not Found</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; image-rendering:pixelated; }
+
+body {
+  background: #0a0a1a;
+  display: flex; justify-content: center; align-items: center;
+  min-height: 100vh;
+  font-family: 'Press Start 2P', monospace;
+  overflow: hidden;
+}
+
+#game {
+  width: 800px; height: 600px;
+  position: relative; overflow: hidden;
+  border: 4px solid #e94560;
+  box-shadow: 0 0 50px rgba(233,69,96,0.5), 0 0 100px rgba(233,69,96,0.15), inset 0 0 60px rgba(233,69,96,0.04);
+  background: #1a1a2e;
+}
+
+#game::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 9999; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0px, transparent 3px, rgba(0,0,0,0.07) 3px, rgba(0,0,0,0.07) 4px);
+}
+
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.screen:not(.off) { animation: fadeIn 0.3s ease; }
+.off { display: none !important; }
+
+/* ══ TITLE ══ */
+#s-title { background: #1a1a2e; }
+.t-404  { font-size: 11px; color: #e94560; text-shadow: 2px 2px 0 #6a0020; letter-spacing: 3px; margin-bottom: 4px; }
+.t-main { font-size: 30px; color: #e94560; text-shadow: 5px 5px 0 #5a0018; text-align: center; line-height: 1.4; margin-bottom: 10px; animation: flicker 5s infinite; }
+.t-sub  { font-size: 8px; color: #f5a623; text-align: center; line-height: 2.5; margin-bottom: 48px; }
+.t-flavour { position: absolute; bottom: 22px; font-size: 7px; color: #2a2a4a; text-align: center; line-height: 2.8; padding: 0 40px; }
+
+/* ══ MAP ══ */
+#s-map { justify-content: flex-start; }
+.map-bar { width: 100%; padding: 9px 18px; background: #0f3460; border-bottom: 3px solid #e94560; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.map-bar-year { font-size: 7px; color: #f5a623; }
+.map-bar-hint { font-size: 7px; color: #eaeaea; animation: hintPulse 1.5s infinite; }
+#map-canvas { display: block; width: 800px; height: 557px; }
+
+/* ══ BATTLE FIELD (shared by enemy battle + boss battle) ══ */
+.battle-field {
+  width: 800px; height: 310px;
+  position: relative; overflow: hidden; flex-shrink: 0;
+  background: linear-gradient(to bottom, #0d0d1e 0%, #1a1a3a 28%, #2a1e0e 28%, #6b4e2a 58%, #8a6438 58%, #b08048 100%);
+}
+.battle-field::before {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 44%;
+  background: repeating-linear-gradient(90deg, transparent 0px, transparent 56px, rgba(0,0,0,0.12) 56px, rgba(0,0,0,0.12) 60px);
+  pointer-events: none;
+}
+
+.poke-box { position: absolute; background: #d8d8d0; border: 3px solid #888; padding: 8px 12px 10px; box-shadow: 3px 3px 0 #777; min-width: 210px; }
+.enemy-box { top: 18px; left: 18px; }
+.player-box { bottom: 18px; right: 18px; }
+.poke-name { font-size: 7.5px; color: #1a1a2e; letter-spacing: 0.5px; position: relative; }
+.poke-lv   { font-size: 6px; color: #444; position: absolute; top: 0; right: 0; }
+.poke-hp-row { display: flex; align-items: center; gap: 5px; margin: 6px 0 4px; }
+.poke-hp-lbl { font-size: 6px; color: #555; font-weight: bold; }
+.poke-hp-track { flex: 1; height: 6px; background: #555; }
+.poke-hp-fill  { height: 100%; background: #40c040; transition: width 0.55s ease, background 0.55s; }
+.poke-hp-nums  { font-size: 6.5px; color: #1a1a2e; text-align: right; }
+
+.enemy-spr { position: absolute; top: 8px; right: 12px; width: 210px; height: 240px; animation: enemyFloat 2.6s ease-in-out infinite alternate; }
+.player-spr { position: absolute; bottom: 6px; left: 30px; width: 100px; height: 140px; animation: playerBob 2s ease-in-out infinite alternate; }
+.hurt { animation: hurtAnim 0.55s ease !important; filter: brightness(4) saturate(0); }
+
+.battle-ui { width: 800px; height: 290px; background: #0d0d1e; border-top: 4px solid #0f3460; display: flex; flex-direction: column; padding: 14px 18px 12px; gap: 10px; flex-shrink: 0; }
+.battle-dialogue { font-size: 8.5px; color: #eaeaea; line-height: 2.2; min-height: 40px; background: #0f1e3a; border: 2px solid #1a3a6e; padding: 10px 14px; flex-shrink: 0; white-space: pre-wrap; }
+.battle-moves { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 7px; flex: 1; }
+
+.mbtn {
+  background: #0f1e3a; color: #eaeaea;
+  border: 2px solid #1a3a6e; border-bottom: 3px solid #06122e;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 6.5px; cursor: pointer;
+  text-align: left; padding: 8px 12px;
+  line-height: 1.9; transition: border-color .12s, background .12s;
+}
+.mbtn:hover:not(:disabled) { border-color: #f5a623; background: #162a50; }
+.mbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.mbtn.m-correct { border-color: #40c040 !important; background: #0a200a !important; color: #40c040 !important; }
+.mbtn.m-wrong   { border-color: #e94560 !important; background: #200a12 !important; color: #e94560 !important; }
+.mbtn.full-row  { grid-column: 1 / -1; text-align: center; }
+
+/* ══ BOSS CONFIRM ══ */
+#s-bconfirm { background: rgba(10,10,26,0.97); gap: 16px; }
+.bc-box { border: 3px solid #f5a623; box-shadow: 6px 6px 0 #f5a623; padding: 32px 48px; background: #0f1e3a; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.bc-title { font-size: 10px; color: #e94560; }
+.bc-boss  { font-size: 13px; color: #f5a623; text-shadow: 3px 3px 0 #0f3460; }
+.bc-items { font-size: 7.5px; color: #eaeaea; }
+.bc-prep  { font-size: 7px; color: #9090b0; line-height: 2.2; max-width: 380px; }
+.bc-btns  { display: flex; gap: 18px; margin-top: 8px; }
+
+/* ══ ITEM OVERLAY ══ */
+#item-overlay {
+  position: absolute; inset: 0; background: rgba(10,10,26,0.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; z-index: 100;
+}
+#item-overlay.off { display: none; }
+.item-overlay-title { font-size: 9px; color: #f5a623; }
+.item-list { display: flex; flex-direction: column; gap: 8px; width: 500px; }
+.ibtn {
+  background: #0f1e3a; color: #eaeaea;
+  border: 2px solid #1a3a6e; border-bottom: 3px solid #06122e;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px; cursor: pointer; padding: 10px 16px; text-align: left; line-height: 2;
+}
+.ibtn:hover { border-color: #f5a623; background: #162a50; }
+
+/* ══ REWARD ══ */
+#s-reward { gap: 16px; background: #1a1a2e; }
+.rh1 { font-size: 13px; color: #f5a623; text-shadow: 3px 3px 0 #0f3460; }
+.rh2 { font-size: 8px; color: #e94560; }
+.rbox { border: 3px solid #f5a623; box-shadow: 6px 6px 0 #f5a623; padding: 28px 52px; background: #0f3460; text-align: center; }
+.ricon { font-size: 52px; margin-bottom: 14px; display: block; }
+.rname { font-size: 11px; color: #eaeaea; margin-bottom: 10px; }
+.rdesc { font-size: 7px; color: #9090b0; line-height: 2.2; max-width: 360px; white-space: pre-wrap; }
+
+/* ══ GAME OVER ══ */
+#s-gameover { background: #1a1a2e; gap: 20px; }
+.go-title { font-size: 19px; color: #e94560; text-shadow: 4px 4px 0 #3a0010; animation: shakeX 0.35s infinite; }
+.go-sub   { font-size: 8px; color: #eaeaea; text-align: center; line-height: 2.8; }
+
+/* ══ SHARED BUTTONS ══ */
+.pbtn {
+  background: #e94560; color: #eaeaea;
+  border: none; border-bottom: 4px solid #6a0020; border-right: 4px solid #6a0020;
+  padding: 14px 28px; font-family: 'Press Start 2P', monospace;
+  font-size: 10px; cursor: pointer;
+}
+.pbtn:active { border-bottom-width:1px; border-right-width:1px; transform:translate(3px,3px); }
+.pbtn.sm { font-size: 8px; padding: 10px 20px; }
+.pbtn.ghost { background: transparent; color: #9090b0; border-color: #9090b0; border-bottom-color: #505060; border-right-color: #505060; }
+
+.dmg-flash { position: absolute; inset: 0; background: rgba(233,69,96,0.35); pointer-events: none; z-index: 998; animation: flashOut 0.38s ease forwards; }
+
+/* ══ KEYFRAMES ══ */
+@keyframes fadeIn    { from{opacity:0} to{opacity:1} }
+@keyframes flashOut  { from{opacity:1} to{opacity:0} }
+@keyframes flicker   { 0%,87%,100%{opacity:1} 89%{opacity:.6} 91%{opacity:1} 93%{opacity:.4} 95%{opacity:1} }
+@keyframes hintPulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+@keyframes btnPulse  { 0%,100%{opacity:1} 50%{opacity:.7} }
+@keyframes shakeX    { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+@keyframes starBlink { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(0.7)} }
+@keyframes enemyFloat{ from{transform:translateY(0) rotate(-1deg)} to{transform:translateY(-14px) rotate(1deg)} }
+@keyframes playerBob { from{transform:translateY(0)} to{transform:translateY(-4px)} }
+@keyframes hurtAnim  { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-7px)} 80%{transform:translateX(7px)} }
+@keyframes flyRight  { 0%{left:130px;top:210px;opacity:1;transform:scale(1.4)} 100%{left:540px;top:55px;opacity:0;transform:scale(0.3)} }
+@keyframes flyLeft   { 0%{left:540px;top:55px;opacity:1;transform:scale(1.4)} 100%{left:130px;top:210px;opacity:0;transform:scale(0.3)} }
+@keyframes fizz      { 0%{left:130px;top:210px;opacity:1;transform:scale(1.2)} 60%{left:290px;top:135px;opacity:0.6;transform:scale(0.9) rotate(20deg)} 100%{left:290px;top:135px;opacity:0;transform:scale(0.3)} }
+</style>
+</head>
+<body>
+<div id="game">
+
+  <!-- ══ TITLE ══ -->
+  <div id="s-title" class="screen">
+    <div style="position:absolute;top:26px;left:38px;width:6px;height:6px;background:#e94560;animation:starBlink 1.3s infinite"></div>
+    <div style="position:absolute;top:50px;left:118px;width:4px;height:4px;background:#f5a623;animation:starBlink 1.9s .4s infinite"></div>
+    <div style="position:absolute;top:34px;right:58px;width:6px;height:6px;background:#f5a623;animation:starBlink 2.2s .2s infinite"></div>
+    <div style="position:absolute;top:68px;right:144px;width:4px;height:4px;background:#e94560;animation:starBlink 1.6s .7s infinite"></div>
+    <div style="position:absolute;bottom:118px;left:58px;width:4px;height:4px;background:#f5a623;animation:starBlink 2s .3s infinite"></div>
+    <div style="position:absolute;bottom:96px;right:78px;width:6px;height:6px;background:#e94560;animation:starBlink 2.5s .6s infinite"></div>
+    <div style="text-align:center;margin-bottom:8px">
+      <div class="t-404">ERROR 404</div>
+      <div class="t-main">DEGREE<br>NOT FOUND</div>
+      <div class="t-sub">A Business Information Systems RPG</div>
+    </div>
+    <button class="pbtn" style="animation:btnPulse 1.7s infinite" onclick="startGame()">▶&nbsp;&nbsp;PRESS START</button>
+    <div class="t-flavour">"Somewhere, a supervisor is typing a reply...<br>it has been 14 days."</div>
+  </div>
+
+  <!-- ══ MAP ══ -->
+  <div id="s-map" class="screen off">
+    <div class="map-bar">
+      <div class="map-bar-year" id="map-year-lbl">YEAR 1 — THE FRESHER FOG</div>
+      <div class="map-bar-hint" id="map-hint-txt">▲ FIND THE EXAM HALL</div>
+    </div>
+    <canvas id="map-canvas" width="800" height="557"></canvas>
+  </div>
+
+  <!-- ══ ENEMY BATTLE ══ -->
+  <div id="s-ebattle" class="screen off" style="justify-content:flex-start">
+    <div class="battle-field" id="eb-field">
+      <div class="poke-box enemy-box">
+        <div class="poke-name" id="eb-ename">ENEMY <span class="poke-lv" id="eb-elv">LV.1</span></div>
+        <div class="poke-hp-row">
+          <span class="poke-hp-lbl">HP</span>
+          <div class="poke-hp-track"><div class="poke-hp-fill" id="eb-ehp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="poke-hp-nums"><span id="eb-ehp-cur">35</span>/<span id="eb-ehp-max">35</span></div>
+      </div>
+      <div class="poke-box player-box">
+        <div class="poke-name">STUDENT</div>
+        <div class="poke-hp-row">
+          <span class="poke-hp-lbl">GRADE</span>
+          <div class="poke-hp-track"><div class="poke-hp-fill" id="eb-php-fill" style="width:100%"></div></div>
+        </div>
+        <div class="poke-hp-nums"><span id="eb-php-cur">100</span>/100</div>
+      </div>
+      <div class="enemy-spr" id="eb-enemy-spr"></div>
+      <div class="player-spr" id="eb-player-spr"></div>
+    </div>
+    <div class="battle-ui">
+      <div class="battle-dialogue" id="eb-dialogue">A wild enemy appeared!</div>
+      <div class="battle-moves" id="eb-moves">
+        <button class="mbtn" id="eb-attack-btn" onclick="ebAttack()">⚔ ATTACK<br><span style="color:#9090b0;font-size:5.5px">Hit with laptop</span></button>
+        <button class="mbtn" id="eb-item-btn"   onclick="openItemOverlay('eb')">🎒 ITEMS<br><span style="color:#9090b0;font-size:5.5px">Use a collected item</span></button>
+        <button class="mbtn" id="eb-run-btn"    onclick="ebRun()">🏃 RUN<br><span style="color:#9090b0;font-size:5.5px">50% chance to flee</span></button>
+        <button class="mbtn" disabled>⏳ WAIT<br><span style="color:#9090b0;font-size:5.5px">Skip your turn</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BOSS CONFIRM ══ -->
+  <div id="s-bconfirm" class="screen off">
+    <div class="bc-box">
+      <div class="bc-title" id="bc-title-txt">⚠ EXAM HALL</div>
+      <div class="bc-boss" id="bc-boss-txt">CHRISTMAS EXAMS</div>
+      <div class="bc-items" id="bc-items-txt">ITEMS COLLECTED: 0 / 4</div>
+      <div class="bc-prep" id="bc-prep-txt">You have prepared absolutely nothing. Bold strategy.</div>
+      <div class="bc-btns">
+        <button class="pbtn" onclick="proceedToBoss()">ENTER THE EXAM ▶</button>
+        <button class="pbtn ghost sm" onclick="returnToMap()">NOT YET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BOSS BATTLE ══ -->
+  <div id="s-boss" class="screen off" style="justify-content:flex-start">
+    <div class="battle-field" id="boss-field">
+      <div class="poke-box enemy-box">
+        <div class="poke-name" id="e-name">CHRISTMAS EXAMS <span class="poke-lv" id="e-lv">★LV.1</span></div>
+        <div class="poke-hp-row">
+          <span class="poke-hp-lbl">HP</span>
+          <div class="poke-hp-track"><div class="poke-hp-fill" id="e-hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="poke-hp-nums"><span id="e-hp-cur">100</span>/<span id="e-hp-max">100</span></div>
+      </div>
+      <div class="poke-box player-box">
+        <div class="poke-name">STUDENT</div>
+        <div class="poke-hp-row">
+          <span class="poke-hp-lbl">GRADE</span>
+          <div class="poke-hp-track"><div class="poke-hp-fill" id="p-hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="poke-hp-nums"><span id="p-hp-cur">100</span>/100</div>
+      </div>
+      <div class="enemy-spr" id="enemy-spr"></div>
+      <div class="player-spr" id="player-spr"></div>
+    </div>
+    <div class="battle-ui">
+      <div class="battle-dialogue" id="battle-dialogue">...</div>
+      <div class="battle-moves" id="battle-moves"></div>
+    </div>
+  </div>
+
+  <!-- ══ REWARD ══ -->
+  <div id="s-reward" class="screen off">
+    <div class="rh1">YEAR COMPLETE!</div>
+    <div class="rh2" id="r-year-lbl">YEAR 1 — THE FRESHER FOG</div>
+    <div class="rbox">
+      <span class="ricon" id="r-icon">🥤</span>
+      <div class="rname" id="r-name">RED BULL</div>
+      <div class="rdesc" id="r-desc">You survived first year.\nThe real suffering begins now.</div>
+    </div>
+    <button class="pbtn" onclick="nextYear()" style="margin-top:16px">CONTINUE →</button>
+  </div>
+
+  <!-- ══ GAME OVER ══ -->
+  <div id="s-gameover" class="screen off">
+    <div class="go-title">ACADEMIC PROBATION</div>
+    <div class="go-sub">You have been asked to repeat the year.<br><br>Overall Grade: 0%<br>Status: Cooked</div>
+    <button class="pbtn" onclick="retryLevel()" style="margin-top:24px">TRY AGAIN</button>
+  </div>
+
+  <!-- ══ ITEM OVERLAY (shared) ══ -->
+  <div id="item-overlay" class="off">
+    <div class="item-overlay-title">🎒 USE AN ITEM</div>
+    <div class="item-list" id="item-list-inner"></div>
+    <button class="pbtn ghost sm" onclick="closeItemOverlay()" style="margin-top:8px">CANCEL</button>
+  </div>
+
+</div>
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════════ */
+const G = {
+  year: 1,
+  hp: 100,
+  maxHP: 100,
+  items: [],        // collected item names
+  bossHP: 0,
+  bossMaxHP: 0,
+  battleLock: false,
+  quizPool: [],
+  quizIdx: 0,
+  pendingPint: false,   // Pint of Beer double damage flag
+  pendingShield: false,
+  allNighterUsed: false,   // Year 4 — once per fight
+  citationChip: false,     // Year 4 — chip dmg each turn
+  fypStunned: false,       // Year 4 — boss loses a turn
+  fypBlocked: false,       // Year 4 — next attack blocked
+  fypPhase2: false,        // Year 4 — second semester mode
+  fypPhase2Announced: false,
+  itemOverlayContext: null,
+};
+
+/* ══════════════════════════════════════════
+   DATA
+══════════════════════════════════════════ */
+
+// 10 MCQ questions — 5 randomly selected per boss fight
+const ALL_QUIZ = [
+  { q:"What does HTML stand for?",
+    opts:["How To Make Lunch","HyperText Markup Language","Hyper Transfer Main Language","I copy-pasted everything from Stack Overflow anyway"],
+    a:1, dmg:25 },
+  { q:"What is the accounting equation?",
+    opts:["I am a tech student, why am I here","Revenue + Costs = Balance","Assets = Liabilities + Equity","Income - Expenses = Profit"],
+    a:2, dmg:25 },
+  { q:"What are the 4 P's of Marketing?",
+    opts:["Plan, Produce, Publish, Promote","I only came in for the attendance","People, Profit, Power, Potential","Product, Price, Place, Promotion"],
+    a:3, dmg:25 },
+  { q:"In programming, what is a loop?",
+    opts:["A sequence of instructions that repeats until a condition is met","Something that broke my code for 3 hours","A circular piece of code that never works","A function that calls itself"],
+    a:0, dmg:25 },
+  { q:"What is the mean of a dataset?",
+    opts:["The most frequently occurring value","The average of all values","Whatever number looks most confident","The middle value when sorted"],
+    a:1, dmg:25 },
+  { q:"What does UML stand for?",
+    opts:["Unified Modeling Language","Universal Management Logic","Something we had to draw diagrams for","Unified Management Layout"],
+    a:0, dmg:25 },
+  { q:"What happens to demand when price increases?",
+    opts:["Demand stays the same","Demand increases","I demand this module to end","Demand decreases"],
+    a:3, dmg:25 },
+  { q:"What does CPU stand for?",
+    opts:["Core Programming Utility","The thing that gets hot when I have too many tabs open","Central Processing Unit","Central Program Uploader"],
+    a:2, dmg:25 },
+  { q:"What is break-even analysis?",
+    opts:["When my laptop breaks the night before the exam","The analysis of a company's debts","When a business starts making profit","The point where total costs equal total revenue"],
+    a:3, dmg:25 },
+  { q:"What is an Information System?",
+    opts:["The internet","Whatever I wrote, it was wrong anyway","A computer program that stores files","A combination of people, processes and technology to manage data"],
+    a:3, dmg:25 },
+];
+
+const SQL_QUIZ = [
+  { q:"SELCT name, age FROM students WHERE age > 18;", type:"error",
+    opts:["The semicolon should be removed","SELCT should be SELECT","This looks fine, I'll submit it anyway","There should be a * instead of name, age"], a:1, dmg:25 },
+  { q:"SELECT COUNT(*) FROM students;", type:"return",
+    opts:["All student records","I ran this and my laptop crashed","The first student record","The number of rows in the students table"], a:3, dmg:25 },
+  { q:"SELECT * FROM students ORDER _____ age DESC;", type:"blank",
+    opts:["I dropped this module after week 3","FROM","WITH","BY"], a:3, dmg:25 },
+  { q:"INSERT _____ students (name, age) VALUES ('John', 20);", type:"blank",
+    opts:["TO","INTO","IN","This is why I use ChatGPT"], a:1, dmg:25 },
+  { q:"Select all students over 18 sorted by name — which query is correct?", type:"which",
+    opts:["SELECT * FROM students WHERE age > 18 SORT BY name;","SELECT * FROM students WHERE age >= 18 ORDER BY name;","SELECT * FROM students WHERE age > 18 ORDER BY name;","I would just scroll through the table manually"], a:2, dmg:25 },
+  { q:"SELECT name age FROM students;", type:"error",
+    opts:["FROM should be IN","There is a missing comma between name and age","SELECT should be FETCH","age should be capitalised"], a:1, dmg:25 },
+  { q:"SELECT * FROM students WHERE name = John;", type:"error",
+    opts:["John should be in single quotes","WHERE should be HAVING","Nothing, this is perfect","The * should be replaced with a column name"], a:0, dmg:25 },
+  { q:"SELECT * FROM students _____ age > 20;", type:"blank",
+    opts:["HAVING","IF","WHERE","WHEN"], a:2, dmg:25 },
+  { q:"SELECT AVG(grade) FROM results;", type:"return",
+    opts:["The highest grade","All grades above average","The average grade across all results","An error, AVG is not a real function"], a:2, dmg:25 },
+  { q:"SELECT * FROM students WHERE name = 'John';", type:"return",
+    opts:["Only the name column for all students","All columns for students named John","The number of students named John","Every record except John's, I think"], a:1, dmg:25 },
+];
+
+const MANAGER_QUIZ = [
+  { q:"Your manager asks for a 'quick Jira update'. You...",
+    opts:["Update every ticket with detailed notes","Close all tickets and pray","Move everything to 'In Progress'","The quick what now?"], a:0, dmg:25 },
+  { q:"What does 'circling back' mean in corporate speak?",
+    opts:["Going for a walk","Revisiting something later","Drawing a circle on the whiteboard","I circled back out the door permanently"], a:1, dmg:25 },
+  { q:"A sprint retrospective is...",
+    opts:["A team review of what went well and what didn't","A race around the office","When the manager sprints to a meeting","I've never finished a sprint on time"], a:0, dmg:25 },
+  { q:"What is the main purpose of a daily stand-up?",
+    opts:["To stand up for 45 minutes","A quick sync on progress and blockers","To practise standing","It's just a meeting that should be an email"], a:1, dmg:25 },
+  { q:"You get a Jira ticket saying 'fix the thing'. You...",
+    opts:["Ask for clarification before touching anything","Guess and hope for the best","Close the ticket as 'Done'","Forward it to the Dosser"], a:0, dmg:25 },
+  { q:"What does MVP mean in a startup context?",
+    opts:["Most Valuable Player","Maximum Viable Product","Minimum Viable Product","My Very Poor attempt"], a:2, dmg:25 },
+  { q:"Your manager CCs you on a company-wide email. You...",
+    opts:["Reply All immediately","Read it and act only if needed","Delete it unread","Forward it to the Rival Intern"], a:1, dmg:25 },
+  { q:"What is a stakeholder in project management?",
+    opts:["The person who orders steak at the team lunch","Anyone impacted by or interested in the project","The most senior person in the room","Whoever is CC'd on the most emails"], a:1, dmg:25 },
+  { q:"Agile development prioritises...",
+    opts:["Comprehensive documentation over working software","Following a plan over adapting to change","Responding to change over following a plan","Doing it yourself and hoping nobody notices"], a:2, dmg:25 },
+  { q:"What is technical debt?",
+    opts:["Money owed to the IT department","Shortcuts taken now that create extra work later","When the laptop is overheating","The intern's fault, definitely"], a:1, dmg:25 },
+];
+
+const FYP_QUIZ = [
+  { q:"What does FYP stand for?",
+    opts:["Final Year Project","First Year Plan","Finished Yet Please?","Failed Yesterday — Panicking"], a:0, dmg:25 },
+  { q:"In research methodology, what is a literature review?",
+    opts:["Reading all the books and hoping","A critical analysis of existing research on a topic","A review written by your literature professor","The part you write the night before submission"], a:1, dmg:25 },
+  { q:"What is a primary data source?",
+    opts:["Data collected first-hand by the researcher","Data from a Wikipedia article","The first source you find on Google Scholar","The supervisor's notes"], a:0, dmg:25 },
+  { q:"What does ERP stand for in business information systems?",
+    opts:["Enterprise Resource Planning","Everyone's Responsibility Problem","Error Retry Protocol","Extended Report Processing"], a:0, dmg:25 },
+  { q:"In UX design, what is a wireframe?",
+    opts:["A 3D model of a website","A basic visual guide of a page's structure","A fully coded prototype","The final design delivered to client"], a:1, dmg:25 },
+  { q:"What does API stand for?",
+    opts:["Applied Programming Interface","Automated Process Integration","Application Programming Interface","I asked ChatGPT and it still didn't help"], a:2, dmg:25 },
+  { q:"What is data normalisation in databases?",
+    opts:["Making all data lowercase","Organising data to reduce redundancy","Exporting data to Excel","The process of deleting duplicate rows manually"], a:1, dmg:25 },
+  { q:"What is the purpose of a Gantt chart?",
+    opts:["To draw bar charts for the appendix","To schedule tasks and track project timelines","To calculate the project budget","To assign blame when deadlines are missed"], a:1, dmg:25 },
+  { q:"In systems development, SDLC stands for...",
+    opts:["Software Design and Layout Cycle","Systems Development Life Cycle","Scheduled Delivery and Launch Checklist","Something Done Last Cycle"], a:1, dmg:25 },
+  { q:"What is a use case diagram?",
+    opts:["A diagram showing the physical layout of a system","A UML diagram showing system interactions with users","A chart of every use of the word 'use' in your dissertation","A flowchart of database queries"], a:1, dmg:25 },
+];
+
+const ENEMY_DATA_Y4 = {
+  feralstudent: {
+    id:'feralstudent', name:"FERAL STUDENT", lv:"LV.4", hp:42, maxHp:42,
+    color:'#2c3e50', shirtColor:'#7f8c8d',
+    moves:[
+      { name:'"What\'s your word count?!"', dmg:16 },
+      { name:'Panic attack in the corridor', dmg:12 },
+      { name:'"I haven\'t slept in 3 days"', dmg:20 },
+    ],
+    intro:"A FERAL STUDENT staggers towards you!\n\"What chapter are you on?!\"",
+  },
+  fypsupervisor: {
+    id:'fypsupervisor', name:"FYP SUPERVISOR", lv:"LV.4", hp:35, maxHp:35,
+    color:'#1a3a5c', shirtColor:'#2980b9',
+    moves:[
+      { name:'"Have you considered starting over?"', dmg:22 },
+      { name:'Rescheduled meeting — again', dmg:14 },
+      { name:'"This needs more primary research"', dmg:16 },
+    ],
+    intro:"The FYP SUPERVISOR emerges from their office!\n\"I haven't reviewed your chapter yet. Can we reschedule?\"",
+  },
+  otherlecturer: {
+    id:'otherlecturer', name:"OTHER LECTURER", lv:"LV.4", hp:38, maxHp:38,
+    color:'#3d1a4a', shirtColor:'#8e44ad',
+    moves:[
+      { name:'Assigns surprise group project', dmg:18 },
+      { name:'"The FYP is no excuse"', dmg:20 },
+      { name:'Attendance check — again', dmg:14 },
+    ],
+    intro:"ANOTHER LECTURER materialises!\n\"Don't forget — assignment due Friday. No, not the FYP.\"",
+  },
+};
+
+const ENEMY_DATA_Y3 = {
+  rivalintern: {
+    id:'rivalintern', name:"RIVAL INTERN", lv:"LV.3", hp:38, maxHp:38,
+    color:'#1a5276', shirtColor:'#2980b9',
+    moves:[
+      { name:'Completes your task first', dmg:16 },
+      { name:'"I already spoke to the manager about that"', dmg:14 },
+      { name:'Sends an unprompted status update to the team', dmg:18 },
+    ],
+    intro:"THE RIVAL INTERN cuts across your path!\n\"Oh, are you still working on that ticket?\"",
+  },
+  linkedinwarrior: {
+    id:'linkedinwarrior', name:"LINKEDIN WARRIOR", lv:"LV.3", hp:30, maxHp:30,
+    color:'#0a3d6b', shirtColor:'#0077b5',
+    moves:[
+      { name:'Posts a cringe thought-leadership piece', dmg:12 },
+      { name:'"Can I grab a photo for LinkedIn?"', dmg:10 },
+      { name:'Tags you in a post without asking', dmg:16 },
+    ],
+    intro:"THE LINKEDIN WARRIOR raises their phone at you!\n\"Would you be open to connecting?\"",
+  },
+  dosser: {
+    id:'dosser', name:"THE DOSSER", lv:"LV.3", hp:42, maxHp:42,
+    color:'#6e4b1a', shirtColor:'#d4a017',
+    moves:[
+      { name:'"Will we head for a coffee?"', dmg:14 },
+      { name:'Fourth coffee break today', dmg:18 },
+      { name:'"Sure no one will notice"', dmg:12 },
+    ],
+    intro:"THE DOSSER materialises beside you!\n\"5th coffee break? Go on, it's only 10am.\"",
+  },
+};
+
+const ENEMY_DATA_Y2 = {
+  guard: {
+    id:'guard', name:"LIB SECURITY", lv:"LV.2", hp:40, maxHp:40,
+    color:'#1a252f', shirtColor:'#2c3e50',
+    moves:[
+      { name:'"Keep your voice down!"', dmg:14 },
+      { name:'Confiscates your laptop', dmg:18 },
+      { name:'Points at sign aggressively', dmg:10 },
+    ],
+    intro:"LIBRARY SECURITY GUARD steps into your aisle!\n\"This is a quiet zone.\"",
+  },
+  annoy: {
+    id:'annoy', name:"ANNOYING STUDENT", lv:"LV.2", hp:30, maxHp:30,
+    color:'#6c3483', shirtColor:'#8e44ad',
+    moves:[
+      { name:'"Can I use your charger?"', dmg:12 },
+      { name:'Scrapes chair across floor', dmg:16 },
+      { name:'"What page are we on?"', dmg:10 },
+    ],
+    intro:"An ANNOYING STUDENT slides into the seat beside you!\n\"Hey, do you have the notes?\"",
+  },
+  phoneguy: {
+    id:'phoneguy', name:"LOUD PHONE TALKER", lv:"LV.2", hp:35, maxHp:35,
+    color:'#922b21', shirtColor:'#e74c3c',
+    moves:[
+      { name:'"YEAH I\'M IN THE LIBRARY"', dmg:20 },
+      { name:'Speaker on full volume', dmg:16 },
+      { name:'Video call in silent zone', dmg:12 },
+    ],
+    intro:"A LOUD PHONE TALKER answers their phone!\n\"YEAH NO I'M IN THE LIBRARY, IT'S FINE\"",
+  },
+};
+
+const ENEMY_DATA = {
+  newbar: {
+    id:'newbar', name:"NEW BAR GUY", lv:"LV.1", hp:35, maxHp:35,
+    color:'#c0392b', shirtColor:'#e74c3c',
+    moves:[
+      { name:'"Come on, it\'s only one pint!"', dmg:12 },
+      { name:'"Sure you don\'t even need to study"', dmg:10 },
+      { name:'"I\'ll buy the first round"', dmg:18 },
+    ],
+    intro:"NEW BAR GUY is blocking your path!\nHe smells of last night.",
+  },
+  president: {
+    id:'president', name:"STUDENT PRESIDENT", lv:"LV.1", hp:30, maxHp:30,
+    color:'#6c3483', shirtColor:'#8e44ad',
+    moves:[
+      { name:'"VOTE FOR ME!"', dmg:10 },
+      { name:'"Sign this petition"', dmg:8 },
+      { name:'"I have a vision for this college"', dmg:14 },
+    ],
+    intro:"STUDENT PRESIDENT jumps in front of you!\nClipboard in hand. Unwavering eye contact.",
+  },
+  kev: {
+    id:'kev', name:"HIGH-KICK KEV", lv:"LV.2", hp:45, maxHp:45,
+    color:'#e67e22', shirtColor:'#f39c12',
+    moves:[
+      { name:'HIGH KICK!', dmg:22 },
+      { name:'Flying Kick', dmg:18 },
+      { name:'Double High Kick Combo', dmg:15 },
+    ],
+    intro:"It's HIGH-KICK KEV!\nLegend of the UCC campus. His leg is already raised.",
+  },
+};
+
+const ITEM_EFFECTS = {
+  // Year 1
+  'Student Card':                  { icon:'🪪',  desc:'Skip this question. No damage either way.', type:'skip' },
+  'Sausage, Beans & Chips':        { icon:'🍽️', desc:'Restore 20 HP. Comfort food, classic.', type:'heal', value:20 },
+  'New Timetable':                 { icon:'📄', desc:'Eliminate one wrong answer.', type:'hint' },
+  'Pint of Beer':                  { icon:'🍺', desc:'Liquid courage — next correct answer does double damage.', type:'pint' },
+  // Year 3
+  'Jira Ticket':               { icon:'🎫', desc:'Move the question to the backlog. Skipped.', type:'skip' },
+  'Train Ticket':              { icon:'🚂', desc:'Restore 20 HP. Brief escape from the office.', type:'heal', value:20 },
+  'Subsidised Breakfast':      { icon:'🍳', desc:'Restore 30 HP. Full Irish, sorted.', type:'heal', value:30 },
+  'Reusable Coffee Cup':       { icon:'☕', desc:'Fully caffeinated — next correct answer does DOUBLE damage.', type:'pint' },
+  'Manager Approval':          { icon:'✅', desc:'The manager narrows it down. Eliminate one wrong answer.', type:'hint' },
+  // Year 2
+  'Condom':                        { icon:'🛡️', desc:'Absorb the next wrong-answer penalty. No HP lost.', type:'shield' },
+  'Jager Bomb':                    { icon:'💥', desc:'Deal 30 damage to the boss instantly. Costs 10 HP.', type:'bomb', dmg:30, penalty:10 },
+  'Mardyke Gym Membership':        { icon:'💪', desc:'Restore 25 HP. Gains activated.', type:'heal', value:25 },
+  'Salt & Chilli Chicken Panini':  { icon:'🌶️', desc:'Restore 30 HP. Pure comfort.', type:'heal', value:30 },
+  'ChatGPT Pro':                   { icon:'🤖', desc:'Skip this question — auto-correct included.', type:'skip' },
+  // Year 4
+  'Monster Energy 24 Pack':        { icon:'⚡', desc:'Restore 35 HP. You can sleep in May.', type:'heal', value:35 },
+  'Supervisor Reply':               { icon:'📧', desc:'They actually replied. Eliminate one wrong answer.', type:'hint' },
+  'Stack Overflow Answer from 2015':{ icon:'💻', desc:'75% chance: deal 30 damage. 25% chance: deprecated.', type:'stackoverflow' },
+  'GitHub Commit':                  { icon:'🐙', desc:'Push to production — next correct answer does DOUBLE damage.', type:'pint' },
+  'Working Demo':                   { icon:'💡', desc:'Demo speaks for itself. Question skipped.', type:'skip' },
+};
+
+const MAP4 = {
+  buildings: [
+    { x:18,  y:22,  w:148, h:108, c:'#0d1520', lc:'#1e2e40', lines:['BOOLE','LIBRARY'] },
+    { x:208, y:22,  w:340, h:108, c:'#0d1520', lc:'#1e2e40', lines:['KANE BUILDING'] },
+    { x:590, y:16,  w:188, h:114, c:'#2a0a00', lc:'#7a1010', lines:['SUBMISSION','PORTAL'], dest:true },
+    { x:18,  y:272, w:148, h:90,  c:'#0d1520', lc:'#1e2e40', lines:['LECTURE','BLOCK A'] },
+    { x:208, y:272, w:340, h:90,  c:'#0d1520', lc:'#1e2e40', lines:['THE QUAD'] },
+    { x:590, y:272, w:188, h:90,  c:'#0d1520', lc:'#1e2e40', lines:['IT','SERVICES'] },
+  ],
+  paths: [
+    { x:0,   y:238, w:800, h:26, c:'#2a2520' },
+    { x:174, y:0,   w:26,  h:557, c:'#2a2520' },
+    { x:556, y:0,   w:26,  h:557, c:'#2a2520' },
+  ],
+  lampposts: [
+    {x:90,y:192},{x:330,y:192},{x:510,y:192},
+    {x:90,y:390},{x:330,y:390},{x:510,y:390},
+  ],
+  trigger: { x:606, y:128, w:156, h:26 },
+  markerAt: { x:684, y:12 },
+};
+
+/* ══════════════════════════════════════════
+   SCREEN MANAGEMENT
+══════════════════════════════════════════ */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('off'));
+  document.getElementById('s-' + id).classList.remove('off');
+}
+
+/* ══════════════════════════════════════════
+   TITLE
+══════════════════════════════════════════ */
+function startGame() {
+  G.year = 1; G.hp = 100; G.items = []; G.pendingPint = false; G.pendingShield = false;
+  G.allNighterUsed = false; G.citationChip = false; G.fypStunned = false; G.fypBlocked = false;
+  G.fypPhase2 = false; G.fypPhase2Announced = false;
+  // Reset gameover screen to default state
+  document.querySelector('#s-gameover .go-title').textContent = 'ACADEMIC PROBATION';
+  document.querySelector('#s-gameover .go-sub').innerHTML = 'You have been asked to repeat the year.<br><br>Overall Grade: 0%<br>Status: Cooked';
+  const goBtn = document.querySelector('#s-gameover button');
+  goBtn.textContent = 'TRY AGAIN'; goBtn.onclick = retryLevel;
+  beginMap(1);
+}
+function retryLevel() {
+  G.hp = 100; G.pendingPint = false; G.pendingShield = false; G.items = [];
+  G.allNighterUsed = false;
+  beginMap(G.year);
+}
+function nextYear() {
+  if (G.year < 4) {
+    G.year++; G.hp = 100; G.items = []; G.pendingPint = false; G.pendingShield = false;
+    G.allNighterUsed = false;
+    beginMap(G.year);
+  } else {
+    gameComplete();
+  }
+}
+
+function gameComplete() {
+  document.querySelector('#s-gameover .go-title').textContent = 'DEGREE AWARDED!';
+  document.querySelector('#s-gameover .go-sub').innerHTML =
+    'B.Sc. Business Information Systems<br>University College Cork<br><br>' +
+    '4 years. No repeats.<br>Status: Actually Graduated.';
+  const btn = document.querySelector('#s-gameover button');
+  btn.textContent = '▶  PLAY AGAIN';
+  btn.onclick = startGame;
+  show('gameover');
+}
+
+/* ══════════════════════════════════════════
+   MAP DATA
+══════════════════════════════════════════ */
+const MAP1 = {
+  buildings: [
+    { x:18,  y:22,  w:148, h:108, c:'#0d2050', lc:'#1a3a8a', lines:['BOOLE','LIBRARY'] },
+    { x:208, y:22,  w:340, h:108, c:'#0d2050', lc:'#1a3a8a', lines:['KANE BUILDING'] },
+    { x:590, y:16,  w:188, h:114, c:'#3a0808', lc:'#8a1010', lines:['EXAM HALL'], dest:true },
+    { x:18,  y:272, w:148, h:90,  c:'#0d2050', lc:'#1a3a8a', lines:['LECTURE','BLOCK A'] },
+    { x:208, y:272, w:340, h:90,  c:'#0a3012', lc:'#1a6030', lines:['THE QUAD'] },
+    { x:590, y:272, w:188, h:90,  c:'#0d2050', lc:'#1a3a8a', lines:['STUDENT','CENTRE'] },
+  ],
+  paths: [
+    { x:0,   y:238, w:800, h:26, c:'#7a6438' },
+    { x:174, y:0,   w:26,  h:557, c:'#7a6438' },
+    { x:556, y:0,   w:26,  h:557, c:'#7a6438' },
+  ],
+  trees: [
+    {x:62,y:190},{x:122,y:195},{x:420,y:182},{x:490,y:195},
+    {x:62,y:390},{x:122,y:395},{x:420,y:400},
+  ],
+  trigger: { x:606, y:128, w:156, h:26 },
+  markerAt: { x:684, y:12 },
+};
+
+const MAP2 = {
+  buildings: [
+    { x:18,  y:22,  w:148, h:108, c:'#1e1e3a', lc:'#3a3a7a', lines:['SILENT','ZONE'] },
+    { x:208, y:22,  w:340, h:108, c:'#1e1e3a', lc:'#3a3a7a', lines:['COMPUTER LAB'] },
+    { x:590, y:16,  w:188, h:114, c:'#3a0808', lc:'#8a1010', lines:['DATABASE','SERVER ROOM'], dest:true },
+    { x:18,  y:272, w:148, h:90,  c:'#1e1e3a', lc:'#3a3a7a', lines:['GROUP','STUDY ROOM'] },
+    { x:208, y:272, w:340, h:90,  c:'#1e1e3a', lc:'#3a3a7a', lines:['VENDING','AREA'] },
+    { x:590, y:272, w:188, h:90,  c:'#1e1e3a', lc:'#3a3a7a', lines:['JOURNAL','ARCHIVE'] },
+  ],
+  paths: [
+    { x:0,   y:238, w:800, h:26, c:'#5a4a3a' },
+    { x:174, y:0,   w:26,  h:557, c:'#5a4a3a' },
+    { x:556, y:0,   w:26,  h:557, c:'#5a4a3a' },
+  ],
+  shelves: [
+    {x:62,y:190},{x:122,y:195},{x:420,y:182},{x:490,y:195},
+    {x:62,y:395},{x:122,y:400},{x:420,y:405},
+  ],
+  trigger: { x:606, y:128, w:156, h:26 },
+  markerAt: { x:684, y:12 },
+};
+
+const MAP3 = {
+  buildings: [
+    { x:18,  y:22,  w:148, h:108, c:'#1e2630', lc:'#2e3a4a', lines:['RECEPTION'] },
+    { x:208, y:22,  w:340, h:108, c:'#1e2630', lc:'#2e3a4a', lines:['OPEN PLAN','OFFICE'] },
+    { x:590, y:16,  w:188, h:114, c:'#3a0808', lc:'#8a1010', lines:["MANAGER'S",'OFFICE'], dest:true },
+    { x:18,  y:272, w:148, h:90,  c:'#1e2630', lc:'#2e3a4a', lines:['MEETING','ROOM'] },
+    { x:208, y:272, w:340, h:90,  c:'#1e2630', lc:'#2e3a4a', lines:['BREAK','ROOM'] },
+    { x:590, y:272, w:188, h:90,  c:'#1e2630', lc:'#2e3a4a', lines:['JIRA','BOARD'] },
+  ],
+  paths: [
+    { x:0,   y:238, w:800, h:26, c:'#3a3530' },
+    { x:174, y:0,   w:26,  h:557, c:'#3a3530' },
+    { x:556, y:0,   w:26,  h:557, c:'#3a3530' },
+  ],
+  desks: [
+    {x:62,y:190},{x:122,y:195},{x:420,y:182},{x:490,y:195},
+    {x:62,y:395},{x:122,y:400},{x:420,y:405},
+  ],
+  trigger: { x:606, y:128, w:156, h:26 },
+  markerAt: { x:684, y:12 },
+};
+
+/* ══════════════════════════════════════════
+   MAP ITEMS
+══════════════════════════════════════════ */
+let mapItems = [];
+function resetMapItems() {
+  if (G.year === 1) {
+    mapItems = [
+      { id:'Student Card',           x:90,  y:420, collected:false, icon:'card',    color:'#3498db' },
+      { id:'Sausage, Beans & Chips', x:640, y:420, collected:false, icon:'food',    color:'#e67e22' },
+      { id:'New Timetable',          x:380, y:420, collected:false, icon:'paper',   color:'#ecf0f1' },
+      { id:'Pint of Beer',           x:150, y:490, collected:false, icon:'pint',    color:'#f39c12' },
+    ];
+  } else if (G.year === 3) {
+    mapItems = [
+      { id:'Jira Ticket',           x:90,  y:420, collected:false, icon:'jira',        color:'#0052cc' },
+      { id:'Train Ticket',          x:640, y:420, collected:false, icon:'trainticket',  color:'#27ae60' },
+      { id:'Subsidised Breakfast',  x:380, y:420, collected:false, icon:'breakfast',   color:'#e67e22' },
+      { id:'Reusable Coffee Cup',   x:150, y:490, collected:false, icon:'coffeecup',   color:'#6f4e37' },
+      { id:'Manager Approval',      x:450, y:490, collected:false, icon:'approval',    color:'#f5a623' },
+    ];
+  } else if (G.year === 2) {
+    mapItems = [
+      { id:'Condom',                        x:90,  y:420, collected:false, icon:'condom',    color:'#e74c3c' },
+      { id:'Jager Bomb',                    x:640, y:420, collected:false, icon:'jagerbomb', color:'#2c3e50' },
+      { id:'Mardyke Gym Membership',        x:380, y:420, collected:false, icon:'gym',       color:'#27ae60' },
+      { id:'Salt & Chilli Chicken Panini',  x:150, y:490, collected:false, icon:'panini',    color:'#e67e22' },
+      { id:'ChatGPT Pro',                   x:450, y:490, collected:false, icon:'chatgpt',   color:'#10a37f' },
+    ];
+  } else {
+    // Year 4
+    mapItems = [
+      { id:'Monster Energy 24 Pack',         x:90,  y:420, collected:false, icon:'energy',      color:'#27ae60' },
+      { id:'Supervisor Reply',               x:640, y:420, collected:false, icon:'supervisoremail', color:'#3498db' },
+      { id:'Stack Overflow Answer from 2015',x:380, y:420, collected:false, icon:'stackoverflow', color:'#e84d3d' },
+      { id:'GitHub Commit',                  x:150, y:490, collected:false, icon:'github',      color:'#333' },
+      { id:'Working Demo',                   x:450, y:490, collected:false, icon:'workingdemo', color:'#f5a623' },
+    ];
+  }
+}
+
+/* ══════════════════════════════════════════
+   MAP ENEMIES
+══════════════════════════════════════════ */
+let mapEnemies = [];
+function resetMapEnemies() {
+  if (G.year === 1) {
+    mapEnemies = [
+      { ...ENEMY_DATA.newbar,    x:300, y:430, dx:0, dy:0, moveTimer:0, moveDuration:120, defeated:false, animFrame:0 },
+      { ...ENEMY_DATA.president, x:480, y:460, dx:0, dy:0, moveTimer:0, moveDuration:150, defeated:false, animFrame:0 },
+      { ...ENEMY_DATA.kev,       x:120, y:450, dx:0, dy:0, moveTimer:0, moveDuration:90,  defeated:false, animFrame:0 },
+    ];
+  } else if (G.year === 3) {
+    mapEnemies = [
+      { ...ENEMY_DATA_Y3.rivalintern,     x:300, y:430, dx:0, dy:0, moveTimer:0, moveDuration:100, defeated:false, animFrame:0 },
+      { ...ENEMY_DATA_Y3.linkedinwarrior, x:480, y:460, dx:0, dy:0, moveTimer:0, moveDuration:140, defeated:false, animFrame:0 },
+      { ...ENEMY_DATA_Y3.dosser,          x:120, y:445, dx:0, dy:0, moveTimer:0, moveDuration:160, defeated:false, animFrame:0 },
+    ];
+  } else if (G.year === 2) {
+    mapEnemies = [
+      { ...ENEMY_DATA_Y2.guard,    x:280, y:430, dx:0, dy:0, moveTimer:0, moveDuration:130, defeated:false, animFrame:0 },
+      { ...ENEMY_DATA_Y2.annoy,    x:450, y:460, dx:0, dy:0, moveTimer:0, moveDuration:110, defeated:false, animFrame:0 },
+      { ...ENEMY_DATA_Y2.phoneguy, x:120, y:445, dx:0, dy:0, moveTimer:0, moveDuration:90,  defeated:false, animFrame:0 },
+    ];
+  } else {
+    // Year 4
+    mapEnemies = [
+      { ...ENEMY_DATA_Y4.feralstudent,  x:300, y:430, dx:0, dy:0, moveTimer:0, moveDuration:80,  defeated:false, animFrame:0 },
+      { ...ENEMY_DATA_Y4.fypsupervisor, x:480, y:455, dx:0, dy:0, moveTimer:0, moveDuration:120, defeated:false, animFrame:0 },
+      { ...ENEMY_DATA_Y4.otherlecturer, x:130, y:445, dx:0, dy:0, moveTimer:0, moveDuration:100, defeated:false, animFrame:0 },
+    ];
+  }
+}
+
+/* ══════════════════════════════════════════
+   FLOATING TEXT
+══════════════════════════════════════════ */
+let floats = [];
+function addFloat(text, x, y, color) {
+  floats.push({ text, x, y, alpha:1, vy:-0.8, color: color||'#f5a623' });
+}
+
+/* ══════════════════════════════════════════
+   PLAYER & INPUT
+══════════════════════════════════════════ */
+const PL = { x:400, y:490, spd:2.8, dir:'down', animFrame:0, animTimer:0 };
+const KEYS = {};
+document.addEventListener('keydown', e => {
+  KEYS[e.key] = true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => { delete KEYS[e.key]; });
+
+/* ══════════════════════════════════════════
+   MAP LOOP
+══════════════════════════════════════════ */
+let mapActive = false;
+let mapRAF    = null;
+let mapFrame  = 0;
+let triggerFired = false;
+
+function beginMap(year) {
+  triggerFired = false;
+  PL.x = 400; PL.y = 490; PL.dir = 'down';
+  resetMapItems();
+  resetMapEnemies();
+  floats = [];
+  const labels = {
+    1: { year:'YEAR 1 — THE FRESHER FOG',        hint:'▲ FIND THE EXAM HALL' },
+    2: { year:'YEAR 2 — THE GRIND',              hint:'▲ FIND THE SERVER ROOM' },
+    3: { year:"YEAR 3 — THE INTERN ARC",         hint:"▲ FIND THE MANAGER'S OFFICE" },
+    4: { year:'YEAR 4 — THE FINAL COUNTDOWN',    hint:'▲ FIND THE SUBMISSION PORTAL' },
+  };
+  const lbl = labels[year] || labels[1];
+  document.getElementById('map-year-lbl').textContent = lbl.year;
+  document.getElementById('map-hint-txt').textContent = lbl.hint;
+  show('map');
+  mapActive = true;
+  if (mapRAF) cancelAnimationFrame(mapRAF);
+  document.fonts.ready.then(() => { mapRAF = requestAnimationFrame(mapLoop); });
+}
+
+function stopMap() {
+  mapActive = false;
+  if (mapRAF) cancelAnimationFrame(mapRAF);
+}
+
+function mapLoop() {
+  if (!mapActive) return;
+  mapFrame++;
+  updatePlayerMovement();
+  updateMapEnemies();
+  checkItemPickup();
+  if (!triggerFired) checkTrigger();
+  checkEnemyCollision();
+  renderMap();
+  mapRAF = requestAnimationFrame(mapLoop);
+}
+
+/* ── Movement ── */
+function updatePlayerMovement() {
+  let dx = 0, dy = 0;
+  if (KEYS['ArrowLeft']  || KEYS['a']) { dx -= PL.spd; PL.dir = 'left'; }
+  if (KEYS['ArrowRight'] || KEYS['d']) { dx += PL.spd; PL.dir = 'right'; }
+  if (KEYS['ArrowUp']    || KEYS['w']) { dy -= PL.spd; PL.dir = 'up'; }
+  if (KEYS['ArrowDown']  || KEYS['s']) { dy += PL.spd; PL.dir = 'down'; }
+  if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+  if (dx || dy) { PL.animTimer++; if (PL.animTimer % 14 === 0) PL.animFrame ^= 1; }
+
+  PL.x += dx;
+  if (playerCollides(PL.x, PL.y) || PL.x < 8 || PL.x > 792) PL.x -= dx;
+  PL.y += dy;
+  if (playerCollides(PL.x, PL.y) || PL.y < 12 || PL.y > 545) PL.y -= dy;
+}
+
+function playerCollides(px, py) {
+  const pl = { x: px-5, y: py-14, w:10, h:14 };
+  const curMap = G.year === 1 ? MAP1 : G.year === 2 ? MAP2 : G.year === 3 ? MAP3 : MAP4;
+  return curMap.buildings.some(b => overlaps(pl, b));
+}
+
+function overlaps(a, b) {
+  return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
+}
+
+/* ── Enemy AI ── */
+function updateMapEnemies() {
+  const curMap = G.year === 1 ? MAP1 : G.year === 2 ? MAP2 : G.year === 3 ? MAP3 : MAP4;
+  for (const e of mapEnemies) {
+    if (e.defeated) continue;
+    e.animTimer = (e.animTimer||0) + 1;
+    if (e.animTimer % 18 === 0) e.animFrame ^= 1;
+
+    e.moveTimer++;
+    if (e.moveTimer >= e.moveDuration) {
+      e.moveTimer = 0;
+      e.moveDuration = 90 + Math.floor(Math.random() * 120);
+      const dirs = [[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0,0],[0,0]];
+      const [ddx, ddy] = dirs[Math.floor(Math.random() * dirs.length)];
+      e.dx = ddx; e.dy = ddy;
+    }
+    const nx = e.x + e.dx;
+    const ny = e.y + e.dy;
+    // Larger hitbox + 6px buffer around buildings so enemies never clip in
+    const hitbox = { x:nx-10, y:ny-20, w:20, h:22 };
+    // Restrict enemies to the open area below the lower buildings
+    const inBounds = nx > 30 && nx < 770 && ny > 372 && ny < 528;
+    const collidesBuilding = curMap.buildings.some(b => {
+      const padded = { x:b.x-6, y:b.y-6, w:b.w+12, h:b.h+12 };
+      return overlaps(hitbox, padded);
+    });
+    if (inBounds && !collidesBuilding) {
+      e.x = nx; e.y = ny;
+    } else {
+      e.moveTimer = e.moveDuration; // force direction change next frame
+    }
+  }
+}
+
+/* ── Item Pickup ── */
+function checkItemPickup() {
+  for (const item of mapItems) {
+    if (item.collected) continue;
+    const dist = Math.hypot(PL.x - item.x, PL.y - item.y);
+    if (dist < 22) {
+      item.collected = true;
+      G.items.push(item.id);
+      addFloat('+' + item.id, item.x, item.y - 10, '#f5a623');
+      const collected = mapItems.filter(i => i.collected).length;
+      if (collected === mapItems.length) {
+        const hint = G.year === 1 ? '✓ ALL ITEMS — READY FOR THE EXAM'
+          : G.year === 2 ? '✓ ALL ITEMS — READY FOR THE SERVER ROOM'
+          : G.year === 3 ? "✓ ALL ITEMS — READY FOR THE MANAGER'S OFFICE"
+          : '✓ ALL ITEMS — READY FOR THE SUBMISSION PORTAL';
+        document.getElementById('map-hint-txt').textContent = hint;
+      }
+    }
+  }
+}
+
+/* ── Trigger ── */
+function checkTrigger() {
+  const curMap = G.year === 1 ? MAP1 : MAP2;
+  const t = curMap.trigger;
+  const pl = { x:PL.x-5, y:PL.y-14, w:10, h:14 };
+  if (overlaps(pl, t)) {
+    triggerFired = true;
+    stopMap();
+    setTimeout(showBossConfirm, 200);
+  }
+}
+
+/* ── Enemy Collision ── */
+let inEnemyBattle = false;
+function checkEnemyCollision() {
+  if (inEnemyBattle) return;
+  for (const e of mapEnemies) {
+    if (e.defeated) continue;
+    const dist = Math.hypot(PL.x - e.x, PL.y - e.y);
+    if (dist < 30) {
+      inEnemyBattle = true;
+      stopMap();
+      setTimeout(() => startEnemyBattle(e), 200);
+      return;
+    }
+  }
+}
+
+/* ══════════════════════════════════════════
+   MAP RENDERING
+══════════════════════════════════════════ */
+function renderMap() {
+  const canvas = document.getElementById('map-canvas');
+  const ctx = canvas.getContext('2d');
+  const curMap = G.year === 1 ? MAP1 : G.year === 2 ? MAP2 : G.year === 3 ? MAP3 : MAP4;
+
+  // Background floor
+  if (G.year === 1) {
+    ctx.fillStyle = '#2e7a2e';
+    ctx.fillRect(0, 0, 800, 557);
+    ctx.fillStyle = '#338633';
+    for (let gx=0; gx<800; gx+=48) for (let gy=0; gy<557; gy+=48) {
+      ctx.fillRect(gx+4, gy+4, 20, 8);
+      ctx.fillRect(gx+28, gy+22, 14, 6);
+    }
+  } else if (G.year === 2) {
+    // Library carpet
+    ctx.fillStyle = '#2a2040';
+    ctx.fillRect(0, 0, 800, 557);
+    ctx.fillStyle = '#231835';
+    for (let gx=0; gx<800; gx+=40) for (let gy=0; gy<557; gy+=40) {
+      ctx.fillRect(gx+2, gy+2, 36, 36);
+    }
+    ctx.fillStyle = '#332850';
+    for (let gx=0; gx<800; gx+=40) for (let gy=0; gy<557; gy+=40) {
+      ctx.fillRect(gx+16, gy+16, 8, 8);
+    }
+  } else if (G.year === 3) {
+    // Office floor tiles
+    ctx.fillStyle = '#d8d0c4';
+    ctx.fillRect(0, 0, 800, 557);
+    ctx.fillStyle = '#c8c0b4';
+    for (let gx=0; gx<800; gx+=40) for (let gy=0; gy<557; gy+=40) {
+      ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1;
+      ctx.strokeRect(gx, gy, 40, 40);
+    }
+    ctx.fillStyle = '#ccc';
+    for (let gx=0; gx<800; gx+=40) for (let gy=0; gy<557; gy+=40) {
+      ctx.fillRect(gx+18, gy+18, 4, 4);
+    }
+  } else {
+    // Year 4 — Night campus
+    ctx.fillStyle = '#05050f';
+    ctx.fillRect(0, 0, 800, 557);
+    // Subtle ground texture
+    ctx.fillStyle = '#08081a';
+    for (let gx=0; gx<800; gx+=48) for (let gy=0; gy<557; gy+=48) {
+      ctx.fillRect(gx+4, gy+4, 20, 8);
+      ctx.fillRect(gx+28, gy+22, 14, 6);
+    }
+    // Lamp glow pools
+    MAP4.lampposts.forEach(lp => {
+      const g = ctx.createRadialGradient(lp.x, lp.y, 2, lp.x, lp.y, 80);
+      g.addColorStop(0, 'rgba(255,220,100,0.18)');
+      g.addColorStop(1, 'rgba(255,220,100,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(lp.x-80, lp.y-80, 160, 160);
+    });
+  }
+
+  // Paths
+  curMap.paths.forEach(p => {
+    ctx.fillStyle = p.c;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(p.x, p.y, p.w, 2);
+    ctx.fillRect(p.x, p.y+p.h-2, p.w, 2);
+  });
+
+  // Buildings
+  ctx.font = '7px "Press Start 2P"';
+  curMap.buildings.forEach(b => {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(b.x+4, b.y+4, b.w, b.h);
+    ctx.fillStyle = b.c;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = b.lc; ctx.lineWidth = 3;
+    ctx.strokeRect(b.x+1.5, b.y+1.5, b.w-3, b.h-3);
+    if (b.dest) {
+      const glow = Math.sin(mapFrame * 0.07) * 0.5 + 0.5;
+      ctx.strokeStyle = `rgba(233,69,96,${0.4 + glow * 0.5})`; ctx.lineWidth = 4;
+      ctx.strokeRect(b.x-2, b.y-2, b.w+4, b.h+4);
+      ctx.fillStyle = `rgba(233,69,96,${0.3 + glow * 0.4})`;
+      ctx.fillRect(b.x+30, b.y+b.h-4, b.w-60, 8);
+    }
+    ctx.fillStyle = 'rgba(245,166,35,0.7)';
+    const rows = Math.floor((b.h-24)/22), cols = Math.floor((b.w-20)/26);
+    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++) ctx.fillRect(b.x+14+c*26, b.y+14+r*22, 10, 10);
+    ctx.fillStyle = '#eaeaea'; ctx.textAlign = 'center';
+    const lh=12, totalH=b.lines.length*lh, startY=b.y+(b.h-totalH)/2+lh/2+4;
+    b.lines.forEach((line,i) => ctx.fillText(line, b.x+b.w/2, startY+i*lh));
+  });
+
+  // For Year 4 — draw lit windows on buildings (night effect)
+  if (G.year === 4) {
+    curMap.buildings.forEach(b => {
+      const rows = Math.floor((b.h-24)/22), cols = Math.floor((b.w-20)/26);
+      for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
+        // Each window flickers independently using position as seed
+        const seed = (b.x + c*26 + r*22 + mapFrame*0.5) % 60;
+        if (seed < 38) {
+          ctx.fillStyle = seed < 30 ? 'rgba(255,220,80,0.6)' : 'rgba(255,180,60,0.4)';
+          ctx.fillRect(b.x+14+c*26, b.y+14+r*22, 10, 10);
+        }
+      }
+    });
+  }
+
+  // Decorations: trees (year 1) / bookshelves (year 2) / office desks (year 3) / lampposts (year 4)
+  if (G.year === 1) {
+    MAP1.trees.forEach(t => {
+      ctx.fillStyle = '#5d4037'; ctx.fillRect(t.x-3, t.y-4, 6, 14);
+      ctx.fillStyle = '#2a6a20'; ctx.fillRect(t.x-12, t.y-20, 24, 20);
+      ctx.fillStyle = '#2e7d24'; ctx.fillRect(t.x-9, t.y-26, 18, 10);
+    });
+  } else if (G.year === 4) {
+    MAP4.lampposts.forEach(lp => {
+      // Pole
+      ctx.fillStyle = '#778899'; ctx.fillRect(lp.x-2, lp.y-30, 4, 30);
+      // Lamp head
+      ctx.fillStyle = '#aabbcc'; ctx.fillRect(lp.x-8, lp.y-38, 16, 8);
+      // Light bulb
+      const flicker = (mapFrame % 120 < 5) ? 0.4 : 1.0; // rare flicker
+      ctx.fillStyle = `rgba(255,220,80,${0.9 * flicker})`;
+      ctx.fillRect(lp.x-4, lp.y-36, 8, 5);
+      // Cone of light downward
+      ctx.fillStyle = `rgba(255,220,80,${0.07 * flicker})`;
+      ctx.beginPath();
+      ctx.moveTo(lp.x-4, lp.y-31);
+      ctx.lineTo(lp.x-22, lp.y+10);
+      ctx.lineTo(lp.x+22, lp.y+10);
+      ctx.closePath();
+      ctx.fill();
+    });
+  } else if (G.year === 3) {
+    MAP3.desks.forEach(t => {
+      // Desk surface
+      ctx.fillStyle = '#b8a898'; ctx.fillRect(t.x-20, t.y-10, 40, 24);
+      ctx.fillStyle = '#a89880'; ctx.fillRect(t.x-18, t.y-8, 36, 20);
+      // Monitor
+      ctx.fillStyle = '#2c3e50'; ctx.fillRect(t.x-8, t.y-22, 16, 14);
+      ctx.fillStyle = '#3498db'; ctx.fillRect(t.x-6, t.y-20, 12, 10);
+      ctx.fillStyle = '#2c3e50'; ctx.fillRect(t.x-2, t.y-8, 4, 3);
+      // Coffee cup on desk
+      ctx.fillStyle = '#f5f5f5'; ctx.fillRect(t.x+10, t.y-6, 6, 8);
+      ctx.fillStyle = '#6f4e37'; ctx.fillRect(t.x+11, t.y-5, 4, 4);
+    });
+  } else {
+    MAP2.shelves.forEach(t => {
+      // Bookshelf unit
+      ctx.fillStyle = '#5d4037'; ctx.fillRect(t.x-14, t.y-18, 28, 30);
+      ctx.fillStyle = '#7b5e3a'; ctx.fillRect(t.x-12, t.y-16, 24, 2);
+      ctx.fillStyle = '#7b5e3a'; ctx.fillRect(t.x-12, t.y-8,  24, 2);
+      ctx.fillStyle = '#7b5e3a'; ctx.fillRect(t.x-12, t.y,    24, 2);
+      // Books on shelves
+      const bookColors = ['#e74c3c','#3498db','#27ae60','#f39c12','#9b59b6','#e67e22'];
+      for (let i=0; i<5; i++) {
+        ctx.fillStyle = bookColors[(t.x+i)%bookColors.length];
+        ctx.fillRect(t.x-11+i*5, t.y-15, 4, 6);
+        ctx.fillRect(t.x-11+i*5, t.y-7,  4, 6);
+      }
+    });
+  }
+
+  // Destination arrow
+  const mx = curMap.markerAt.x, my = curMap.markerAt.y;
+  const destLabel = G.year === 1 ? 'EXAM HALL' : G.year === 2 ? 'SERVER ROOM' : G.year === 3 ? "MANAGER'S OFFICE" : 'SUBMISSION PORTAL';
+  if ((mapFrame % 50) < 30) {
+    ctx.fillStyle = '#f5a623';
+    ctx.beginPath(); ctx.moveTo(mx, my+16); ctx.lineTo(mx-10, my+2); ctx.lineTo(mx+10, my+2); ctx.closePath(); ctx.fill();
+    ctx.fillRect(mx-4, my-10, 8, 14);
+    ctx.font = '6px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.fillStyle = '#f5a623';
+    ctx.fillText(destLabel, mx, my-14);
+  }
+
+  // Map Items
+  mapItems.forEach(item => {
+    if (item.collected) return;
+    const pulse = Math.sin(mapFrame * 0.1) * 0.5 + 0.5;
+    drawMapItem(ctx, item, pulse);
+  });
+
+  // Map Enemies
+  mapEnemies.forEach(e => {
+    if (e.defeated) return;
+    drawTopDownEnemy(ctx, e);
+  });
+
+  // Player
+  drawTopDownPlayer(ctx, PL.x, PL.y, PL.animFrame);
+
+  // Floating texts
+  floats = floats.filter(f => f.alpha > 0);
+  floats.forEach(f => {
+    ctx.globalAlpha = f.alpha;
+    ctx.fillStyle = f.color;
+    ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+    f.y += f.vy; f.alpha -= 0.015;
+  });
+  ctx.globalAlpha = 1;
+
+  // HUD
+  drawHUD(ctx);
+
+  // Hint bar
+  const hintLabel = G.year === 1
+    ? 'ARROW KEYS / WASD  ·  Walk into the EXAM HALL to face the boss'
+    : G.year === 2
+    ? 'ARROW KEYS / WASD  ·  Walk into the SERVER ROOM to face the boss'
+    : G.year === 3
+    ? "ARROW KEYS / WASD  ·  Walk into the MANAGER'S OFFICE to face the boss"
+    : 'ARROW KEYS / WASD  ·  Walk into the SUBMISSION PORTAL to face the boss';
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, 530, 800, 27);
+  ctx.fillStyle = '#f5a623'; ctx.font = '6px "Press Start 2P"'; ctx.textAlign = 'center';
+  ctx.fillText(hintLabel, 400, 547);
+}
+
+function drawMapItem(ctx, item, pulse) {
+  const x = item.x, y = item.y;
+  // Glow
+  ctx.fillStyle = `rgba(255,220,60,${0.15 + pulse * 0.2})`;
+  ctx.fillRect(x-16, y-16, 32, 32);
+  // Icon based on type
+  if (item.icon === 'card') {
+    ctx.fillStyle = '#2980b9'; ctx.fillRect(x-10, y-7, 20, 14);
+    ctx.fillStyle = '#85c1e9'; ctx.fillRect(x-8, y-5, 16, 4);
+    ctx.fillStyle = '#1a5276'; ctx.fillRect(x-8, y+1, 10, 3);
+  } else if (item.icon === 'food') {
+    ctx.fillStyle = '#7f8c8d'; ctx.beginPath(); ctx.ellipse(x, y, 12, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e74c3c'; ctx.fillRect(x-6, y-6, 5, 5);
+    ctx.fillStyle = '#f39c12'; ctx.fillRect(x+1, y-7, 6, 6);
+    ctx.fillStyle = '#27ae60'; ctx.fillRect(x-3, y-5, 7, 4);
+  } else if (item.icon === 'paper') {
+    ctx.fillStyle = '#ecf0f1'; ctx.fillRect(x-9, y-11, 18, 22);
+    ctx.fillStyle = '#bdc3c7';
+    for (let i=0;i<4;i++) ctx.fillRect(x-6, y-7+i*5, 12, 2);
+  } else if (item.icon === 'pint') {
+    ctx.fillStyle = '#f39c12'; ctx.fillRect(x-7, y-12, 14, 22);
+    ctx.fillStyle = '#ffeaa7'; ctx.fillRect(x-6, y-12, 12, 7);
+    ctx.fillStyle = '#d68910'; ctx.fillRect(x-7, y-12, 2, 22); ctx.fillRect(x+5, y-12, 2, 22);
+  } else if (item.icon === 'condom') {
+    ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.ellipse(x, y-4, 7, 10, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f1948a'; ctx.fillRect(x-3, y-10, 6, 4);
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(x-7, y+4, 14, 4);
+  } else if (item.icon === 'jagerbomb') {
+    // Shot glass
+    ctx.fillStyle = '#2c3e50'; ctx.fillRect(x-6, y-8, 12, 18);
+    ctx.fillStyle = '#f39c12'; ctx.fillRect(x-5, y-7, 10, 8);
+    ctx.fillStyle = '#1a252f'; ctx.fillRect(x-5, y+1, 10, 8);
+    ctx.fillStyle = '#555'; ctx.fillRect(x-8, y+8, 16, 3);
+  } else if (item.icon === 'gym') {
+    // Dumbbell
+    ctx.fillStyle = '#27ae60';
+    ctx.fillRect(x-14, y-5, 6, 10); ctx.fillRect(x+8, y-5, 6, 10);
+    ctx.fillRect(x-11, y-3, 2, 6); ctx.fillRect(x+9, y-3, 2, 6);
+    ctx.fillStyle = '#aaa'; ctx.fillRect(x-8, y-2, 16, 4);
+  } else if (item.icon === 'panini') {
+    ctx.fillStyle = '#d4a96a'; ctx.fillRect(x-11, y-6, 22, 14);
+    ctx.fillStyle = '#b8864e'; ctx.fillRect(x-11, y-6, 22, 3);
+    ctx.fillStyle = '#b8864e'; ctx.fillRect(x-11, y+5, 22, 3);
+    ctx.fillStyle = '#e74c3c'; ctx.fillRect(x-7, y-2, 14, 5);
+  } else if (item.icon === 'chatgpt') {
+    ctx.fillStyle = '#10a37f'; ctx.beginPath(); ctx.ellipse(x, y-2, 11, 11, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('AI', x, y+2);
+  } else if (item.icon === 'jira') {
+    // Jira-style ticket card
+    ctx.fillStyle = '#0052cc'; ctx.fillRect(x-10, y-12, 20, 22);
+    ctx.fillStyle = '#fff'; ctx.fillRect(x-7, y-9, 14, 3);
+    ctx.fillStyle = '#4c9aff'; ctx.fillRect(x-7, y-4, 10, 3);
+    ctx.fillStyle = '#4c9aff'; ctx.fillRect(x-7, y+1, 8, 3);
+    ctx.fillStyle = '#f5a623'; ctx.beginPath(); ctx.moveTo(x-3,y-13); ctx.lineTo(x+3,y-13); ctx.lineTo(x+3,y-10); ctx.lineTo(x-3,y-10); ctx.closePath(); ctx.fill();
+  } else if (item.icon === 'trainticket') {
+    // Train ticket
+    ctx.fillStyle = '#27ae60'; ctx.fillRect(x-12, y-7, 24, 14);
+    ctx.fillStyle = '#1e8449'; ctx.fillRect(x-12, y-7, 24, 4);
+    ctx.fillStyle = '#fff'; ctx.fillRect(x-10, y-5, 8, 2); ctx.fillRect(x-10, y-1, 20, 2);
+    ctx.fillStyle = '#fff'; ctx.font = '5px sans-serif'; ctx.textAlign='center'; ctx.fillText('RAIL',x,y+5);
+    // Scalloped edge
+    ctx.fillStyle = '#2a2040'; for(let i=-12;i<12;i+=6){ ctx.beginPath(); ctx.arc(x+i+3, y-7, 3, 0, Math.PI); ctx.fill(); ctx.beginPath(); ctx.arc(x+i+3, y+7, 3, Math.PI, 0); ctx.fill(); }
+  } else if (item.icon === 'breakfast') {
+    // Plate with egg and sausage
+    ctx.fillStyle = '#7f8c8d'; ctx.beginPath(); ctx.ellipse(x, y, 13, 9, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x-2, y-1, 7, 5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f5c518'; ctx.beginPath(); ctx.ellipse(x-2, y-1, 3, 3, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(x+5, y-4, 5, 10);
+  } else if (item.icon === 'coffeecup') {
+    // Reusable coffee cup (keep-cup style)
+    ctx.fillStyle = '#6f4e37'; ctx.fillRect(x-7, y-12, 14, 20);
+    ctx.fillStyle = '#4a3020'; ctx.fillRect(x-7, y-12, 14, 4);
+    ctx.fillStyle = '#27ae60'; ctx.fillRect(x-7, y-4, 14, 4); // green band
+    ctx.fillStyle = '#4a3020'; ctx.fillRect(x-7, y-12, 2, 20);ctx.fillRect(x+5, y-12, 2, 20);
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x+7, y-6, 4, 8);
+    ctx.fillStyle = '#3a2010'; ctx.fillRect(x-7, y+6, 14, 3);
+  } else if (item.icon === 'approval') {
+    // Stamped approval document
+    ctx.fillStyle = '#ecf0f1'; ctx.fillRect(x-9, y-11, 18, 22);
+    ctx.fillStyle = '#bdc3c7'; for(let i=0;i<4;i++) ctx.fillRect(x-6, y-8+i*5, 12, 2);
+    ctx.fillStyle = 'rgba(39,174,96,0.7)'; ctx.fillRect(x-7, y-3, 14, 10);
+    ctx.fillStyle = '#fff'; ctx.font = '6px sans-serif'; ctx.textAlign='center'; ctx.fillText('OK',x,y+5);
+  } else if (item.icon === 'energy') {
+    // Monster Energy can — tall green can
+    ctx.fillStyle = '#1a1a1a'; ctx.fillRect(x-6, y-14, 12, 24);
+    ctx.fillStyle = '#27ae60'; ctx.fillRect(x-5, y-13, 10, 22); // green body
+    ctx.fillStyle = '#1a1a1a'; ctx.fillRect(x-5, y-13, 10, 5);  // dark top band
+    ctx.fillStyle = '#1a1a1a'; ctx.fillRect(x-5, y+5,  10, 4);  // dark bottom band
+    // Monster M claw mark
+    ctx.fillStyle = '#27ae60'; ctx.fillRect(x-5, y-13, 10, 5);
+    ctx.fillStyle = '#1d8348';
+    ctx.fillRect(x-3, y-8, 2, 10);
+    ctx.fillRect(x-1, y-5, 2, 7);
+    ctx.fillRect(x+1, y-8, 2, 10);
+    // Glow
+    ctx.fillStyle = 'rgba(39,174,96,0.25)';
+    ctx.beginPath(); ctx.ellipse(x, y, 16, 12, 0, 0, Math.PI*2); ctx.fill();
+  } else if (item.icon === 'supervisoremail') {
+    // Email envelope with notification dot
+    ctx.fillStyle = '#3498db'; ctx.fillRect(x-12, y-8, 24, 18);
+    ctx.fillStyle = '#2980b9'; // envelope flap
+    ctx.beginPath(); ctx.moveTo(x-12, y-8); ctx.lineTo(x, y+2); ctx.lineTo(x+12, y-8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1a6fa8';
+    ctx.beginPath(); ctx.moveTo(x-12, y+10); ctx.lineTo(x-4, y+2); ctx.lineTo(x+4, y+2); ctx.lineTo(x+12, y+10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ecf0f1'; // lines suggesting text
+    ctx.fillRect(x-6, y+1, 12, 2);
+    ctx.fillRect(x-6, y+5, 8, 2);
+    // Red notification dot — "they actually replied!"
+    ctx.fillStyle = '#e94560'; ctx.beginPath(); ctx.arc(x+9, y-10, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '5px sans-serif'; ctx.textAlign='center'; ctx.fillText('1', x+9, y-8);
+  } else if (item.icon === 'stackoverflow') {
+    // Stack Overflow logo-ish
+    ctx.fillStyle = '#bcbbbb'; ctx.fillRect(x-9, y+5, 18, 5); // base bar
+    ctx.fillStyle = '#f48024';
+    ctx.fillRect(x-7, y+1, 14, 3);
+    ctx.save(); ctx.translate(x-3, y-4); ctx.rotate(-0.15);
+    ctx.fillRect(0, 0, 13, 3); ctx.restore();
+    ctx.save(); ctx.translate(x-4, y-9); ctx.rotate(-0.3);
+    ctx.fillRect(0, 0, 12, 3); ctx.restore();
+    ctx.save(); ctx.translate(x-3, y-14); ctx.rotate(-0.5);
+    ctx.fillRect(0, 0, 11, 3); ctx.restore();
+  } else if (item.icon === 'github') {
+    // Git branch / commit graph
+    ctx.fillStyle = '#eaeaea'; ctx.beginPath(); ctx.arc(x, y-10, 7, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(x, y-10, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#eaeaea'; ctx.beginPath(); ctx.arc(x, y-10, 2, 0, Math.PI*2); ctx.fill();
+    // Commit line
+    ctx.strokeStyle = '#eaeaea'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, y-3); ctx.lineTo(x, y+12); ctx.stroke();
+    // Branch
+    ctx.beginPath(); ctx.moveTo(x, y+2); ctx.lineTo(x-10, y+12); ctx.stroke();
+    ctx.fillStyle = '#27ae60'; ctx.beginPath(); ctx.arc(x-10, y+12, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#eaeaea'; ctx.beginPath(); ctx.arc(x, y+12, 4, 0, Math.PI*2); ctx.fill();
+  } else if (item.icon === 'workingdemo') {
+    // Laptop with green checkmark on screen
+    ctx.fillStyle = '#2c3e50'; ctx.fillRect(x-12, y-10, 24, 16); // screen
+    ctx.fillStyle = '#1a252f'; ctx.fillRect(x-10, y-8, 20, 12);  // screen inner
+    // Green tick on screen
+    ctx.strokeStyle = '#27ae60'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x-4, y-1); ctx.lineTo(x-1, y+3); ctx.lineTo(x+5, y-5); ctx.stroke();
+    // Keyboard base
+    ctx.fillStyle = '#34495e'; ctx.fillRect(x-14, y+6, 28, 6);
+    ctx.fillStyle = '#2c3e50'; ctx.fillRect(x-14, y+10, 28, 2);
+    // Tiny keys
+    ctx.fillStyle = '#3d5166';
+    for(let ki=0; ki<6; ki++) ctx.fillRect(x-11+ki*4, y+7, 3, 3);
+  }
+  // Sparkle
+  if ((mapFrame + item.x) % 30 < 15) {
+    ctx.fillStyle = '#f5a623';
+    ctx.fillRect(x-1, y-18, 2, 2); ctx.fillRect(x+12, y-10, 2, 2); ctx.fillRect(x-14, y-5, 2, 2);
+  }
+}
+
+function drawTopDownPlayer(ctx, px, py, frame) {
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(px, py+3, 10, 5, 0, 0, Math.PI*2); ctx.fill();
+
+  // Legs — alternating walk animation
+  const legOff = frame === 1 ? 3 : 0;
+  ctx.fillStyle = '#2c3e50'; // dark jeans
+  ctx.fillRect(px-6, py-2, 5, 10+legOff);
+  ctx.fillRect(px+1,  py-2, 5, 10-legOff);
+  // White trainers
+  ctx.fillStyle = '#f0f0f0';
+  ctx.fillRect(px-7, py+6+legOff, 7, 4);
+  ctx.fillRect(px,   py+6-legOff, 7, 4);
+
+  // Red backpack (visible on right side)
+  ctx.fillStyle = '#c0392b';
+  ctx.fillRect(px+6, py-17, 5, 13);
+  ctx.fillStyle = '#922b21';
+  ctx.fillRect(px+7, py-15, 3, 3);
+
+  // Body — UCC navy hoodie
+  ctx.fillStyle = '#1a3a7a';
+  ctx.fillRect(px-8, py-17, 14, 16);
+  // UCC crest patch (red square on chest)
+  ctx.fillStyle = '#e94560';
+  ctx.fillRect(px-5, py-14, 5, 5);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(px-4, py-13, 3, 3);
+
+  // Arms
+  ctx.fillStyle = '#1a3a7a';
+  ctx.fillRect(px-11, py-15, 4, 10);
+  ctx.fillRect(px+7,  py-15, 4, 10);
+  // Hands
+  ctx.fillStyle = '#f5cba7';
+  ctx.fillRect(px-11, py-7, 4, 4);
+  ctx.fillRect(px+7,  py-7, 4, 4);
+
+  // Head
+  ctx.fillStyle = '#f5cba7';
+  ctx.fillRect(px-6, py-29, 12, 13);
+  // Hair (dark brown)
+  ctx.fillStyle = '#3d2b1f';
+  ctx.fillRect(px-6, py-29, 12, 5);
+  ctx.fillRect(px-7, py-27, 2, 5); // side
+  ctx.fillRect(px+5, py-27, 2, 5);
+  // Eyes
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(px-4, py-23, 2, 2);
+  ctx.fillRect(px+2, py-23, 2, 2);
+
+  // Red lanyard + blue student card
+  ctx.fillStyle = '#e94560';
+  ctx.fillRect(px-1, py-17, 2, 10);
+  ctx.fillStyle = '#2980b9';
+  ctx.fillRect(px-3, py-8, 6, 4);
+}
+
+function drawTopDownEnemy(ctx, e) {
+  const px = e.x, py = e.y;
+  const frame = e.animFrame || 0;
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(px, py+2, 9, 4, 0, 0, Math.PI*2); ctx.fill();
+  // Legs
+  const legOff = frame === 1 ? 3 : 0;
+  ctx.fillStyle = '#2c3e50';
+  ctx.fillRect(px-6, py-4, 5, 9+legOff);
+  ctx.fillRect(px+1,  py-4, 5, 9-legOff);
+  // Body (shirt)
+  ctx.fillStyle = e.shirtColor;
+  ctx.fillRect(px-8, py-14, 16, 12);
+  // Head
+  ctx.fillStyle = '#f5cba7';
+  ctx.fillRect(px-5, py-22, 10, 10);
+  // Hair
+  ctx.fillStyle = '#5d4037';
+  ctx.fillRect(px-5, py-23, 10, 5);
+  // Eyes
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(px-3, py-20, 2, 2);
+  ctx.fillRect(px+1,  py-20, 2, 2);
+  // Kev's kick
+  if (e.id === 'kev' && frame === 1) {
+    ctx.fillStyle = e.shirtColor;
+    ctx.fillRect(px+6, py-10, 5, 14);
+  }
+  // Name label
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(px-22, py-32, 44, 10);
+  ctx.fillStyle = '#f5a623'; ctx.font = '5px "Press Start 2P"'; ctx.textAlign = 'center';
+  ctx.fillText(e.name.split(' ')[0], px, py-24);
+}
+
+function drawHUD(ctx) {
+  // HP Bar background
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(8, 8, 220, 38);
+  ctx.strokeStyle = '#e94560'; ctx.lineWidth = 2;
+  ctx.strokeRect(9, 9, 218, 36);
+  // HP label
+  ctx.fillStyle = '#f5a623'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'left';
+  ctx.fillText('HP', 16, 24);
+  // HP bar
+  const hpPct = G.hp / G.maxHP;
+  ctx.fillStyle = '#333';
+  ctx.fillRect(36, 14, 176, 12);
+  const hpColor = hpPct > 0.5 ? '#40c040' : hpPct > 0.25 ? '#d4c030' : '#e94560';
+  ctx.fillStyle = hpColor;
+  ctx.fillRect(36, 14, Math.floor(176 * hpPct), 12);
+  // HP numbers
+  ctx.fillStyle = '#eaeaea'; ctx.font = '6px "Press Start 2P"';
+  ctx.fillText(G.hp + '/' + G.maxHP, 36, 36);
+
+  // Items collected (dynamic per year)
+  const yearItemDefs = G.year === 1
+    ? [ ['Student Card','#3498db'],['Sausage, Beans & Chips','#e67e22'],['New Timetable','#ecf0f1'],['Pint of Beer','#f39c12'] ]
+    : G.year === 2
+    ? [ ['Condom','#e74c3c'],['Jager Bomb','#2c3e50'],['Mardyke Gym Membership','#27ae60'],['Salt & Chilli Chicken Panini','#e67e22'],['ChatGPT Pro','#10a37f'] ]
+    : G.year === 3
+    ? [ ['Jira Ticket','#0052cc'],['Train Ticket','#27ae60'],['Subsidised Breakfast','#e67e22'],['Reusable Coffee Cup','#6f4e37'],['Manager Approval','#f5a623'] ]
+    : [ ['Monster Energy 24 Pack','#27ae60'],['Supervisor Reply','#3498db'],['Stack Overflow Answer from 2015','#e84d3d'],['GitHub Commit','#555'],['Working Demo','#f5a623'] ];
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(8, 50, 220, 22);
+  ctx.strokeStyle = '#1a3a6e'; ctx.lineWidth = 1;
+  ctx.strokeRect(9, 51, 218, 20);
+  ctx.fillStyle = '#9090b0'; ctx.font = '5px "Press Start 2P"'; ctx.textAlign = 'left';
+  ctx.fillText('ITEMS:', 14, 64);
+  const slotW = Math.floor(160 / yearItemDefs.length);
+  yearItemDefs.forEach(([id, col], i) => {
+    const collected = G.items.includes(id);
+    ctx.fillStyle = collected ? col : '#333';
+    ctx.fillRect(64 + i*slotW, 55, slotW-4, 12);
+    if (collected) {
+      ctx.fillStyle = '#fff'; ctx.font = '5px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText('✓', 64 + i*slotW + (slotW-4)/2, 65);
+    }
+  });
+}
+
+/* ══════════════════════════════════════════
+   ENEMY BATTLE
+══════════════════════════════════════════ */
+let EB = { enemy: null, lock: false };
+
+function startEnemyBattle(enemy) {
+  EB.enemy = enemy;
+  EB.lock = false;
+
+  document.getElementById('eb-ename').innerHTML = enemy.name + ' <span class="poke-lv">' + enemy.lv + '</span>';
+  document.getElementById('eb-ehp-max').textContent = enemy.maxHp;
+  ebRefreshEHP();
+  ebRefreshPHP();
+
+  const spriteHTML = G.year === 1 ? buildEnemyBattleSprite(enemy) : G.year === 2 ? buildY2EnemyBattleSprite(enemy) : G.year === 3 ? buildY3EnemyBattleSprite(enemy) : buildY4EnemyBattleSprite(enemy);
+  document.getElementById('eb-enemy-spr').innerHTML = spriteHTML;
+  document.getElementById('eb-player-spr').innerHTML = buildPlayerBackSprite();
+
+  setEBButtonsEnabled(false);
+  show('ebattle');
+  typeText('eb-dialogue', enemy.intro, () => {
+    setEBButtonsEnabled(true);
+    ebUpdateItemBtn();
+  }, 800);
+}
+
+function ebRefreshEHP() {
+  const pct = EB.enemy.hp / EB.enemy.maxHp * 100;
+  const f = document.getElementById('eb-ehp-fill');
+  f.style.width = pct + '%';
+  f.style.background = pct < 20 ? '#d03030' : pct < 50 ? '#d0c030' : '#40c040';
+  document.getElementById('eb-ehp-cur').textContent = EB.enemy.hp;
+}
+
+function ebRefreshPHP() {
+  const pct = G.hp / G.maxHP * 100;
+  const f = document.getElementById('eb-php-fill');
+  f.style.width = pct + '%';
+  f.style.background = pct < 20 ? '#d03030' : pct < 50 ? '#d0c030' : '#40c040';
+  document.getElementById('eb-php-cur').textContent = G.hp;
+}
+
+function setEBButtonsEnabled(on) {
+  ['eb-attack-btn','eb-item-btn','eb-run-btn'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = !on;
+  });
+  if (on) ebUpdateItemBtn();
+}
+
+function ebUpdateItemBtn() {
+  const btn = document.getElementById('eb-item-btn');
+  if (!btn) return;
+  btn.disabled = G.items.length === 0;
+}
+
+function ebAttack() {
+  if (EB.lock) return;
+  EB.lock = true;
+  setEBButtonsEnabled(false);
+  const dmg = 20 + Math.floor(Math.random() * 13);
+  EB.enemy.hp = Math.max(0, EB.enemy.hp - dmg);
+  ebRefreshEHP();
+  typeText('eb-dialogue', 'You hit ' + EB.enemy.name + ' for ' + dmg + ' damage!\n⚔ Laptop to the face.', () => {
+    hurtSpriteEl('eb-enemy-spr');
+    if (EB.enemy.hp <= 0) { ebWin(); return; }
+    setTimeout(ebEnemyTurn, 700);
+  }, 600);
+}
+
+function ebRun() {
+  if (EB.lock) return;
+  EB.lock = true;
+  setEBButtonsEnabled(false);
+  if (Math.random() < 0.5) {
+    typeText('eb-dialogue', 'You ran away successfully!\n\n...Dignity: questionable.', () => {
+      ebEnd('run');
+    }, 900);
+  } else {
+    typeText('eb-dialogue', 'Couldn\'t escape!\n\n' + EB.enemy.name + ' is blocking your path.', () => {
+      setTimeout(ebEnemyTurn, 500);
+    }, 700);
+  }
+}
+
+function ebEnemyTurn() {
+  const move = EB.enemy.moves[Math.floor(Math.random() * EB.enemy.moves.length)];
+  G.hp = Math.max(0, G.hp - move.dmg);
+  ebRefreshPHP();
+  hurtSpriteEl('eb-player-spr');
+  flashScreen();
+  typeText('eb-dialogue', EB.enemy.name + ' used ' + move.name + '!\n-' + move.dmg + ' HP', () => {
+    if (G.hp <= 0) { ebLose(); return; }
+    EB.lock = false;
+    setEBButtonsEnabled(true);
+  }, 700);
+}
+
+function ebWin() {
+  const hpBonus = 20;
+  G.hp = Math.min(G.maxHP, G.hp + hpBonus);
+  EB.enemy.defeated = true;
+  typeText('eb-dialogue', '★ ' + EB.enemy.name + ' defeated!\n+' + hpBonus + ' HP restored.\n\nBack to the campus.', () => {
+    setTimeout(() => ebEnd('win'), 800);
+  }, 800);
+}
+
+function ebLose() {
+  typeText('eb-dialogue', 'Your overall grade dropped to zero...\n\nGame over.', () => {
+    setTimeout(() => show('gameover'), 1200);
+  }, 900);
+}
+
+function ebEnd(result) {
+  inEnemyBattle = false;
+  if (result === 'win' || result === 'run') {
+    // Resume map
+    mapActive = true;
+    triggerFired = false;
+    // Push player slightly away from enemy position
+    PL.y = Math.min(PL.y + 40, 540);
+    show('map');
+    document.fonts.ready.then(() => { mapRAF = requestAnimationFrame(mapLoop); });
+  }
+}
+
+/* ══════════════════════════════════════════
+   BOSS CONFIRM
+══════════════════════════════════════════ */
+function showBossConfirm() {
+  const count = G.items.length;
+  const total = G.year === 1 ? 4 : 5;
+  const titles = { 1:'⚠ EXAM HALL', 2:'⚠ SERVER ROOM', 3:"⚠ MANAGER'S OFFICE", 4:'⚠ SUBMISSION PORTAL' };
+  const bosses = { 1:'CHRISTMAS EXAMS', 2:'ERR_DATABASE_CORRUPTED', 3:'THE MANAGER', 4:'THE FINAL YEAR PROJECT' };
+  document.getElementById('bc-title-txt').textContent = titles[G.year] || '⚠ BOSS ROOM';
+  document.getElementById('bc-boss-txt').textContent  = bosses[G.year] || 'BOSS';
+  document.getElementById('bc-items-txt').textContent = 'ITEMS IN PACK: ' + count + ' / ' + total;
+  const msgs = G.year === 1 ? [
+    'You have prepared absolutely nothing. Bold strategy.',
+    count === 1 ? 'One item. Better than nothing. Barely.' : 'Going in underprepared. Typical.',
+    'Not bad. Could be worse.',
+    'Actually prepared for once. Let\'s go.',
+  ] : G.year === 2 ? [
+    'No resources? Your SQL is already broken.',
+    count === 1 ? 'One item. The database is unimpressed.' : 'Marginally prepared. Keep grinding.',
+    'Decent prep. Your JOIN statements thank you.',
+    'Max supplies! ERR_DATABASE_CORRUPTED is scared.',
+  ] : G.year === 3 ? [
+    'No supplies? You\'re going in blind. Classic intern move.',
+    count === 1 ? 'One item. The manager has already noticed.' : 'Barely stocked. Try not to make eye contact.',
+    'Decent prep. You might actually survive this review.',
+    'Fully prepared. The manager is... mildly impressed.',
+  ] : [
+    'No tools? Your system isn\'t even deployed. Brave.',
+    count === 1 ? 'One item. The demo still crashes on login.' : 'Barely ready. Half the features are hardcoded.',
+    'Decent prep. The system mostly works.',
+    'Fully stocked. The FYP doesn\'t stand a chance.',
+  ];
+  document.getElementById('bc-prep-txt').textContent = msgs[Math.min(count, 3)];
+  show('bconfirm');
+}
+
+function proceedToBoss() {
+  beginBoss(G.year);
+}
+
+function returnToMap() {
+  triggerFired = false;
+  mapActive = true;
+  show('map');
+  document.fonts.ready.then(() => { mapRAF = requestAnimationFrame(mapLoop); });
+}
+
+/* ══════════════════════════════════════════
+   BOSS BATTLE — MCQ
+══════════════════════════════════════════ */
+function beginBoss(year) {
+  // Year 1-3: load MCQ pool.  Year 4: turn-based, no quiz pool needed
+  if (year !== 4) {
+    const pool = year === 1 ? [...ALL_QUIZ] : year === 2 ? [...SQL_QUIZ] : [...MANAGER_QUIZ];
+    G.quizPool = pool.sort(() => Math.random() - 0.5);
+    G.quizIdx = 0;
+  }
+  G.bossHP = G.year === 4 ? 200 : 100;
+  G.bossMaxHP = G.year === 4 ? 200 : 100;
+  G.battleLock = false;
+  G.pendingPint = false;
+  G.pendingShield = false;
+  G.allNighterUsed = false;
+  G.citationChip = false;
+  G.fypStunned = false;
+  G.fypBlocked = false;
+  G.fypPhase2 = false;
+  G.fypPhase2Announced = false;
+
+  const bossNames = { 1:'CHRISTMAS EXAMS', 2:'ERR_DATABASE_CORRUPTED', 3:'THE MANAGER', 4:'THE FINAL YEAR PROJECT' };
+  const bossLvs   = { 1:'★LV.1', 2:'★LV.2', 3:'★LV.3', 4:'★LV.4' };
+  const bossName  = bossNames[year] || 'BOSS';
+  document.getElementById('e-name').innerHTML = bossName + ' <span class="poke-lv">' + (bossLvs[year]||'★') + '</span>';
+  document.getElementById('e-hp-max').textContent = 100;
+  refreshBossHP();
+  refreshPlayerHP();
+  document.getElementById('enemy-spr').innerHTML = year === 1 ? buildExamSprite() : year === 2 ? buildDatabaseSprite() : year === 3 ? buildManagerSprite() : buildFYPSprite();
+  document.getElementById('player-spr').innerHTML = buildPlayerBackSprite();
+  document.getElementById('battle-moves').innerHTML = '';
+  show('boss');
+
+  const intros = year === 1 ? [
+    'A wild CHRISTMAS EXAMS appeared!',
+    'You thought college would be like the Leaving Cert...',
+    'You were wrong. Answer correctly to fight back!',
+  ] : year === 2 ? [
+    'ERR_DATABASE_CORRUPTED has awakened!',
+    'Every query you write dissolves into static...',
+    'Fix the SQL to deal damage. Get it wrong and suffer.',
+  ] : year === 3 ? [
+    'THE MANAGER has called you into the office.',
+    'Arms folded. Calendar blocked. This is the review.',
+    'Answer correctly or your contract gets reviewed too.',
+  ] : [
+    'THE FINAL YEAR PROJECT has launched.',
+    'One system. One supervisor. Zero working features.',
+    'Attack or it will destroy you.',
+  ];
+  let i = 0;
+  function nextIntro() {
+    if (i >= intros.length) {
+      if (year === 4) { loadFYPMoves(); } else { loadQuiz(); }
+      return;
+    }
+    typeText('battle-dialogue', intros[i++], nextIntro, 900);
+  }
+  nextIntro();
+}
+
+function refreshBossHP() {
+  const p = G.bossHP / G.bossMaxHP * 100;
+  const f = document.getElementById('e-hp-fill');
+  f.style.width = p + '%';
+  f.style.background = p < 20 ? '#d03030' : p < 50 ? '#d0c030' : '#40c040';
+  document.getElementById('e-hp-cur').textContent = G.bossHP;
+}
+
+function refreshPlayerHP() {
+  const p = G.hp / G.maxHP * 100;
+  const f = document.getElementById('p-hp-fill');
+  f.style.width = p + '%';
+  f.style.background = p < 20 ? '#d03030' : p < 50 ? '#d0c030' : '#40c040';
+  document.getElementById('p-hp-cur').textContent = G.hp;
+}
+
+function redisplayCurrentQuestion() {
+  if (G.quizIdx >= G.quizPool.length) return;
+  const Q = G.quizPool[G.quizIdx];
+  const typeLabels = { error:'🔴 FIND THE ERROR:\n', return:'📊 WHAT DOES THIS RETURN?\n', blank:'⬜ FILL IN THE BLANK:\n', which:'✅ WHICH QUERY IS CORRECT?\n' };
+  const prefix = Q.type ? (typeLabels[Q.type] || '') : '';
+  const el = document.getElementById('battle-dialogue');
+  if (el) el.textContent = prefix + Q.q + '\n\nWhat will STUDENT do?';
+}
+
+function loadQuiz() {
+  // Reshuffle and cycle — questions NEVER run out, only HP ends the fight
+  if (G.quizIdx >= G.quizPool.length) {
+    G.quizPool = [...G.quizPool].sort(() => Math.random() - 0.5);
+    G.quizIdx = 0;
+  }
+  G.battleLock = false;
+  const Q = G.quizPool[G.quizIdx];
+
+  // SQL questions get a type prefix
+  const typeLabels = { error:'🔴 FIND THE ERROR:\n', return:'📊 WHAT DOES THIS RETURN?\n', blank:'⬜ FILL IN THE BLANK:\n', which:'✅ WHICH QUERY IS CORRECT?\n' };
+  const prefix = Q.type ? (typeLabels[Q.type] || '') : '';
+
+  const answerBtns = Q.opts.map((o, i) => `
+    <button class="mbtn" id="mb${i}" onclick="pickAnswer(${i})">
+      ${String.fromCharCode(65+i)}) ${o}
+    </button>`).join('');
+
+  const itemBtn = G.items.length > 0
+    ? `<button class="mbtn full-row" onclick="openItemOverlay('boss')" style="font-size:6px;text-align:center">🎒 USE ITEM BEFORE ANSWERING</button>`
+    : `<button class="mbtn full-row" disabled style="font-size:6px;text-align:center;opacity:0.3">🎒 NO ITEMS</button>`;
+
+  document.getElementById('battle-moves').innerHTML = answerBtns + itemBtn;
+
+  // Show question and keep it on screen — no setTimeout overwrite
+  typeText('battle-dialogue', prefix + Q.q + '\n\nWhat will STUDENT do?', null, 0);
+}
+
+function pickAnswer(chosen) {
+  if (G.battleLock) return;
+  G.battleLock = true;
+  document.querySelectorAll('.mbtn').forEach(b => b.disabled = true);
+
+  const Q = G.quizPool[G.quizIdx];
+  const correct = Q.a;
+  const isCorrect = chosen === correct;
+  const dmg = G.pendingPint && isCorrect ? Q.dmg * 2 : Q.dmg;
+  if (G.pendingPint) G.pendingPint = false;
+
+  const bossNameMap  = { 1:'CHRISTMAS EXAMS', 2:'ERR_DATABASE_CORRUPTED', 3:'THE MANAGER', 4:'THE FYP' };
+  const attackNameMap= { 1:'GRADE PENALTY',   2:'CORRUPTION ATTACK',     3:'PERFORMANCE REVIEW', 4:'SUPERVISOR FEEDBACK' };
+  const projEmojiMap = { 1:'✏️',              2:'⚠️',                    3:'📊',                  4:'📄' };
+  const bossName   = bossNameMap[G.year]   || 'BOSS';
+  const attackName = attackNameMap[G.year] || 'ATTACK';
+  const projEmoji  = projEmojiMap[G.year]  || '⚡';
+
+  document.getElementById('mb' + chosen).classList.add(isCorrect ? 'm-correct' : 'm-wrong');
+  if (!isCorrect) document.getElementById('mb' + correct).classList.add('m-correct');
+
+  if (isCorrect) {
+    typeText('battle-dialogue',
+      'Correct! "' + Q.opts[chosen] + '"\nA direct hit! -' + dmg + ' boss HP', () => {
+        launchProjectile('player', projEmoji, () => {
+          hurtSpriteEl('enemy-spr');
+          G.bossHP = Math.max(0, G.bossHP - dmg);
+          refreshBossHP();
+          const chip = G.year === 1 ? 8 : 6;
+          typeText('battle-dialogue',
+            bossName + ' took ' + dmg + ' damage!\nBut it chips away at you... -' + chip + ' HP', () => {
+              G.hp = Math.max(0, G.hp - chip);
+              refreshPlayerHP();
+              flashScreen();
+              G.quizIdx++;
+              if (G.bossHP <= 0) { bossDefeated(); return; }
+              if (G.hp <= 0) { gameOverBoss(); return; }
+              setTimeout(loadQuiz, 600);
+            });
+        });
+      });
+  } else {
+    if (G.pendingShield) {
+      G.pendingShield = false;
+      document.getElementById('mb' + correct).classList.add('m-correct');
+      typeText('battle-dialogue',
+        'Wrong! But the Condom absorbed the hit!\nNo HP penalty this time.', () => {
+          G.quizIdx++;
+          if (G.hp <= 0) { gameOverBoss(); return; }
+          setTimeout(loadQuiz, 600);
+        });
+    } else {
+      typeText('battle-dialogue',
+        'Wrong! "' + Q.opts[chosen] + '"?\nXXXXX — Not even close.', () => {
+          launchProjectile('fizzle', '💨', () => {
+            typeText('battle-dialogue', bossName + ' used ' + attackName + '!\nIt\'s super effective!', () => {
+              launchProjectile('enemy', '📄', () => {
+                hurtSpriteEl('player-spr');
+                const penalty = 20;
+                G.hp = Math.max(0, G.hp - penalty);
+                refreshPlayerHP();
+                flashScreen();
+                typeText('battle-dialogue',
+                  'STUDENT\'s grade fell by ' + penalty + '!\n\nEnemy: "Tick tock."', () => {
+                    G.quizIdx++;
+                    if (G.hp <= 0) { gameOverBoss(); return; }
+                    setTimeout(loadQuiz, 600);
+                  });
+              });
+            });
+          });
+        });
+    }
+  }
+}
+
+function bossDefeated() {
+  const defeatLines = {
+    1: 'CHRISTMAS EXAMS: "Noooo...! I\'ll be back in semester two...!"',
+    2: 'ERR_DATABASE_CORRUPTED: "FATAL ERROR... SHUTTING DOWN..."',
+    3: 'THE MANAGER: "...I\'ll be noting this in your appraisal."',
+    4: 'THE FYP: "...SUBMITTED. Status: Pending examination."',
+  };
+  const subLines = {
+    1: 'Christmas Exams: obliterated.<br>Overall grade: intact (barely).',
+    2: 'Database: corrupted.<br>Your SQL: mostly fine.',
+    3: 'The Manager: satisfied (barely).<br>Contract: renewed.',
+    4: 'FYP: submitted.<br>4 years of suffering: complete.',
+  };
+  const defeatLine = defeatLines[G.year] || 'Boss defeated.';
+  const subLine    = subLines[G.year]    || 'Victory!';
+  typeText('battle-dialogue', defeatLine);
+  document.getElementById('battle-moves').innerHTML = `
+    <div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:10px">
+      <div style="font-size:10px;color:#f5a623;letter-spacing:1px">★  BOSS DEFEATED  ★</div>
+      <div style="font-size:7px;color:#eaeaea;line-height:2.4;text-align:center">${subLine}</div>
+      <button class="pbtn" onclick="collectReward()">COLLECT REWARD →</button>
+    </div>`;
+}
+
+function gameOverBoss() {
+  typeText('battle-dialogue', 'Your overall grade hit zero...\n\nThe exam wins this time.', () => {
+    setTimeout(() => show('gameover'), 1200);
+  }, 900);
+}
+
+function collectReward() {
+  if (G.year === 1) {
+    document.getElementById('r-year-lbl').textContent = 'YEAR 1 — THE FRESHER FOG';
+    document.getElementById('r-icon').innerHTML = `
+      <div style="width:48px;height:70px;margin:0 auto;position:relative">
+        <div style="position:absolute;top:-5px;left:12px;right:12px;height:7px;background:#bbb;border-radius:3px 3px 0 0"></div>
+        <div style="position:absolute;top:2px;left:0;right:0;bottom:0;background:linear-gradient(to right,#c0392b 0%,#e74c3c 40%,#c0392b 100%);border-radius:3px 3px 2px 2px">
+          <div style="position:absolute;top:4px;left:3px;right:3px;height:8px;background:rgba(255,255,255,0.25)"></div>
+          <div style="position:absolute;top:15px;left:2px;right:2px;height:28px;background:#f5a623;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div style="font-family:'Press Start 2P';font-size:5px;color:#c0392b;line-height:1.6">RED</div>
+            <div style="font-family:'Press Start 2P';font-size:5px;color:#c0392b;line-height:1.6">BULL</div>
+            <div style="font-family:'Press Start 2P';font-size:3px;color:#1a1a2e;margin-top:2px">ENERGY</div>
+          </div>
+          <div style="position:absolute;bottom:4px;left:3px;right:3px;height:6px;background:rgba(255,255,255,0.15)"></div>
+        </div>
+      </div>`;
+    document.getElementById('r-name').textContent = 'RED BULL';
+    document.getElementById('r-desc').textContent = 'You survived first year.\nThe real suffering begins now.';
+  } else if (G.year === 3) {
+    document.getElementById('r-year-lbl').textContent = 'YEAR 3 — WORK IN PROGRESS';
+    document.getElementById('r-icon').innerHTML = `
+      <div style="width:70px;height:60px;margin:0 auto;position:relative">
+        <div style="position:absolute;top:0;left:0;right:0;height:44px;background:#0077b5;border-radius:4px;border:3px solid #005f8e">
+          <div style="position:absolute;top:5px;left:8px;font-family:'Press Start 2P';font-size:7px;color:#fff">in</div>
+          <div style="position:absolute;top:18px;left:6px;right:6px;height:2px;background:rgba(255,255,255,0.4)"></div>
+          <div style="position:absolute;top:24px;left:6px;right:14px;height:2px;background:rgba(255,255,255,0.3)"></div>
+          <div style="position:absolute;top:30px;left:6px;right:20px;height:2px;background:rgba(255,255,255,0.3)"></div>
+        </div>
+        <div style="position:absolute;bottom:0;left:10px;right:10px;height:18px;background:#f5a623;border:3px solid #d68910;display:flex;align-items:center;justify-content:center">
+          <div style="font-family:'Press Start 2P';font-size:4px;color:#1a1a2e">ENDORSED</div>
+        </div>
+      </div>`;
+    document.getElementById('r-name').textContent = 'LINKEDIN PREMIUM';
+    document.getElementById('r-desc').textContent = 'You spent a year fetching coffee and updating Jira tickets.\nThey called it work experience.';
+  } else if (G.year === 4) {
+    document.getElementById('r-year-lbl').textContent = 'YEAR 4 — THE FINAL COUNTDOWN';
+    document.getElementById('r-icon').innerHTML = `
+      <div style="width:80px;height:90px;margin:0 auto;position:relative">
+        <!-- Scroll/parchment degree certificate -->
+        <div style="position:absolute;top:10px;left:4px;right:4px;bottom:10px;background:#f5e6c8;border:4px solid #c8a850;box-shadow:2px 2px 0 #a08030">
+          <div style="position:absolute;top:6px;left:0;right:0;text-align:center;font-family:'Press Start 2P';font-size:5px;color:#8B4513;line-height:1.6">UNIVERSITY<br>COLLEGE<br>CORK</div>
+          <div style="position:absolute;top:36px;left:4px;right:4px;height:2px;background:#c8a850"></div>
+          <div style="position:absolute;top:42px;left:0;right:0;text-align:center;font-family:'Press Start 2P';font-size:4px;color:#1a1a2e;line-height:1.8">B.Sc. BIS<br>AWARDED</div>
+          <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:20px;height:20px;background:#e94560;border-radius:50%;border:3px solid #c0392b;display:flex;align-items:center;justify-content:center">
+            <div style="font-family:'Press Start 2P';font-size:5px;color:#fff">★</div>
+          </div>
+        </div>
+        <!-- Rolled ends -->
+        <div style="position:absolute;top:0;left:0;right:0;height:14px;background:#c8a850;border-radius:4px 4px 0 0;border:3px solid #a08030"></div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:14px;background:#c8a850;border-radius:0 0 4px 4px;border:3px solid #a08030"></div>
+      </div>`;
+    document.getElementById('r-name').textContent = 'B.Sc. AWARDED';
+    document.getElementById('r-desc').textContent = 'Four years.\nThree all-nighters.\nTwo near-dropouts.\nOne degree.';
+    // Change continue button to graduate
+    const continueBtn = document.querySelector('#s-reward .pbtn');
+    if (continueBtn) { continueBtn.textContent = '🎓  GRADUATE'; }
+  } else {
+    document.getElementById('r-year-lbl').textContent = 'YEAR 2 — THE GRIND';
+    document.getElementById('r-icon').innerHTML = `
+      <div style="width:60px;height:60px;margin:0 auto;position:relative">
+        <div style="position:absolute;top:0;left:10px;right:10px;height:20px;background:#1a1a2e;border:3px solid #3a3a6e;border-radius:3px 3px 0 0">
+          <div style="position:absolute;top:4px;left:4px;right:4px;height:6px;background:#0a0a18"></div>
+        </div>
+        <div style="position:absolute;top:18px;left:0;right:0;height:30px;background:#2a2a4a;border:3px solid #4a4a8e">
+          <div style="position:absolute;top:6px;left:6px;width:8px;height:8px;background:#10a37f;border-radius:50%"></div>
+          <div style="position:absolute;top:8px;left:18px;right:6px;height:3px;background:#3a3a6e"></div>
+          <div style="position:absolute;top:14px;left:18px;right:10px;height:3px;background:#3a3a6e"></div>
+        </div>
+        <div style="position:absolute;bottom:0;left:8px;right:8px;height:14px;background:#1a1a2e;border:3px solid #3a3a6e;border-radius:0 0 3px 3px">
+          <div style="position:absolute;top:3px;left:4px;right:4px;height:4px;background:#0a3012"></div>
+        </div>
+      </div>`;
+    document.getElementById('r-name').textContent = 'NOISE CANCELLING HEADPHONES';
+    document.getElementById('r-desc').textContent = 'You made it through second year.\nYour liver didn\'t, but you did.';
+  }
+  show('reward');
+}
+
+/* ══════════════════════════════════════════
+   ITEM OVERLAY (shared: map battle + boss)
+══════════════════════════════════════════ */
+function openItemOverlay(context) {
+  if (G.items.length === 0) return;
+  G.itemOverlayContext = context;
+  const inner = document.getElementById('item-list-inner');
+  inner.innerHTML = '';
+  G.items.forEach((itemId, idx) => {
+    const ef = ITEM_EFFECTS[itemId];
+    if (!ef) return;
+    const btn = document.createElement('button');
+    btn.className = 'ibtn';
+    btn.innerHTML = ef.icon + ' ' + itemId + '<br><span style="color:#9090b0;font-size:5.5px">' + ef.desc + '</span>';
+    btn.onclick = () => useItem(idx, itemId);
+    inner.appendChild(btn);
+  });
+  document.getElementById('item-overlay').classList.remove('off');
+}
+
+function closeItemOverlay() {
+  document.getElementById('item-overlay').classList.add('off');
+  G.itemOverlayContext = null;
+}
+
+function useItem(idx, itemId) {
+  const ctx = G.itemOverlayContext; // save before closeItemOverlay nulls it
+  closeItemOverlay();
+  G.items.splice(idx, 1); // consume item
+  const ef = ITEM_EFFECTS[itemId];
+
+  if (ctx === 'eb') {
+    // In enemy battle
+    if (ef.type === 'heal') {
+      G.hp = Math.min(G.maxHP, G.hp + ef.value);
+      ebRefreshPHP();
+      typeText('eb-dialogue', 'Used ' + itemId + '!\n+' + ef.value + ' HP restored.', () => {
+        EB.lock = false; setEBButtonsEnabled(true);
+      }, 600);
+    } else if (ef.type === 'allnighter') {
+      const dmg = 45;
+      const cost = 15;
+      EB.enemy.hp = Math.max(0, EB.enemy.hp - dmg);
+      G.hp = Math.max(0, G.hp - cost);
+      ebRefreshEHP(); ebRefreshPHP();
+      hurtSpriteEl('eb-enemy-spr'); flashScreen();
+      typeText('eb-dialogue', '⚡ ALL NIGHTER!\n-' + dmg + ' enemy HP, -' + cost + ' your HP.\n(Worth it.)', () => {
+        if (EB.enemy.hp <= 0) { ebWin(); return; }
+        if (G.hp <= 0) { ebLose(); return; }
+        EB.lock = false; setEBButtonsEnabled(true);
+      }, 700);
+    } else if (ef.type === 'stackoverflow') {
+      const hit = Math.random() < 0.75;
+      if (hit) {
+        const dmg = 30;
+        EB.enemy.hp = Math.max(0, EB.enemy.hp - dmg);
+        ebRefreshEHP();
+        hurtSpriteEl('eb-enemy-spr');
+        typeText('eb-dialogue', '💻 STACK OVERFLOW!\nCopied the right answer — -' + dmg + ' HP!', () => {
+          if (EB.enemy.hp <= 0) { ebWin(); return; }
+          EB.lock = false; setEBButtonsEnabled(true);
+        }, 700);
+      } else {
+        typeText('eb-dialogue', '💻 STACK OVERFLOW!\nAnswer was deprecated. Does nothing.', () => {
+          EB.lock = false; setEBButtonsEnabled(true);
+        }, 700);
+      }
+    } else if (ef.type === 'bomb') {
+      const bombDmg = ef.dmg || 30;
+      const selfDmg = ef.penalty || 10;
+      EB.enemy.hp = Math.max(0, EB.enemy.hp - bombDmg);
+      G.hp = Math.max(0, G.hp - selfDmg);
+      ebRefreshEHP(); ebRefreshPHP();
+      hurtSpriteEl('eb-enemy-spr'); flashScreen();
+      typeText('eb-dialogue', 'JAGER BOMB!\n-' + bombDmg + ' enemy HP, -' + selfDmg + ' your HP.', () => {
+        if (EB.enemy.hp <= 0) { ebWin(); return; }
+        if (G.hp <= 0) { ebLose(); return; }
+        EB.lock = false; setEBButtonsEnabled(true);
+      }, 700);
+    } else {
+      typeText('eb-dialogue', 'Used ' + itemId + '!\n' + ef.desc, () => {
+        EB.lock = false; setEBButtonsEnabled(true);
+      }, 600);
+    }
+    ebUpdateItemBtn();
+
+  } else if (ctx === 'boss') {
+    // In boss MCQ
+    if (ef.type === 'allnighter') {
+      if (G.allNighterUsed) {
+        typeText('battle-dialogue', 'You\'re already running on fumes.\nAll Nighter already used this fight.', () => {
+          setTimeout(redisplayCurrentQuestion, 300);
+        }, 900);
+        G.battleLock = false;
+        document.querySelectorAll('#battle-moves .mbtn').forEach(b => { if (!b.classList.contains('full-row')) b.disabled = false; });
+        return;
+      }
+      G.allNighterUsed = true;
+      G.battleLock = true;
+      const dmg = 45;
+      const cost = 15;
+      G.bossHP = Math.max(0, G.bossHP - dmg);
+      G.hp = Math.max(0, G.hp - cost);
+      refreshBossHP(); refreshPlayerHP();
+      hurtSpriteEl('enemy-spr'); flashScreen();
+      typeText('battle-dialogue', '⚡ ALL NIGHTER!\n-' + dmg + ' boss HP! Costs ' + cost + ' HP.\nOne use only — spent.', () => {
+        if (G.bossHP <= 0) { bossDefeated(); return; }
+        if (G.hp <= 0) { gameOverBoss(); return; }
+        G.battleLock = false;
+        document.querySelectorAll('#battle-moves .mbtn').forEach(b => { if (!b.classList.contains('full-row')) b.disabled = false; });
+        setTimeout(redisplayCurrentQuestion, 300);
+      }, 900);
+      return;
+    } else if (ef.type === 'stackoverflow') {
+      G.battleLock = true;
+      const hit = Math.random() < 0.75;
+      if (hit) {
+        const dmg = 30;
+        G.bossHP = Math.max(0, G.bossHP - dmg);
+        refreshBossHP();
+        hurtSpriteEl('enemy-spr');
+        typeText('battle-dialogue', '💻 STACK OVERFLOW!\nCopied a working answer — -' + dmg + ' boss HP!', () => {
+          if (G.bossHP <= 0) { bossDefeated(); return; }
+          G.battleLock = false;
+          document.querySelectorAll('#battle-moves .mbtn').forEach(b => { if (!b.classList.contains('full-row')) b.disabled = false; });
+          setTimeout(redisplayCurrentQuestion, 300);
+        }, 900);
+      } else {
+        typeText('battle-dialogue', '💻 STACK OVERFLOW!\nAnswer was from 2009. Does absolutely nothing.', () => {
+          G.battleLock = false;
+          document.querySelectorAll('#battle-moves .mbtn').forEach(b => { if (!b.classList.contains('full-row')) b.disabled = false; });
+          setTimeout(redisplayCurrentQuestion, 300);
+        }, 900);
+      }
+      return;
+    } else if (ef.type === 'heal') {
+      G.hp = Math.min(G.maxHP, G.hp + ef.value);
+      refreshPlayerHP();
+      typeText('battle-dialogue', 'Used ' + itemId + '!\n+' + ef.value + ' HP restored.', () => {
+        setTimeout(redisplayCurrentQuestion, 300);
+      }, 900);
+    } else if (ef.type === 'skip') {
+      G.battleLock = true;
+      const skipMsg = itemId === 'ChatGPT Pro'
+        ? 'Used ChatGPT Pro!\nAI answered it correctly. Smooth.'
+        : 'Used ' + itemId + '!\nQuestion skipped.';
+      typeText('battle-dialogue', skipMsg, () => {
+        G.quizIdx++;
+        setTimeout(loadQuiz, 600);
+      }, 800);
+    } else if (ef.type === 'hint') {
+      const Q = G.quizPool[G.quizIdx];
+      const wrongIdxs = Q.opts.map((_,i) => i).filter(i => i !== Q.a);
+      const hideIdx = wrongIdxs[Math.floor(Math.random() * wrongIdxs.length)];
+      const btn = document.getElementById('mb' + hideIdx);
+      if (btn) { btn.style.opacity = '0.2'; btn.disabled = true; }
+      typeText('battle-dialogue', 'Used ' + itemId + '!\nOne wrong answer eliminated.', () => {
+        setTimeout(redisplayCurrentQuestion, 300);
+      }, 900);
+    } else if (ef.type === 'pint') {
+      G.pendingPint = true;
+      typeText('battle-dialogue', 'Used ' + itemId + '!\nNext correct answer: DOUBLE DAMAGE!', () => {
+        setTimeout(redisplayCurrentQuestion, 300);
+      }, 900);
+    } else if (ef.type === 'shield') {
+      G.pendingShield = true;
+      typeText('battle-dialogue', 'Used ' + itemId + '!\nNext wrong answer: no HP penalty.', () => {
+        setTimeout(redisplayCurrentQuestion, 300);
+      }, 900);
+    } else if (ef.type === 'bomb') {
+      G.battleLock = true;
+      const bombDmg = ef.dmg || 30;
+      const selfDmg = ef.penalty || 10;
+      G.bossHP = Math.max(0, G.bossHP - bombDmg);
+      G.hp = Math.max(0, G.hp - selfDmg);
+      refreshBossHP(); refreshPlayerHP();
+      hurtSpriteEl('enemy-spr'); flashScreen();
+      typeText('battle-dialogue', 'JAGER BOMB!\n-' + bombDmg + ' boss HP, -' + selfDmg + ' your HP.', () => {
+        if (G.bossHP <= 0) { bossDefeated(); return; }
+        if (G.hp <= 0) { gameOverBoss(); return; }
+        G.battleLock = false;
+        document.querySelectorAll('#battle-moves .mbtn').forEach(b => { if (!b.classList.contains('full-row')) b.disabled = false; });
+        setTimeout(redisplayCurrentQuestion, 300);
+      }, 700);
+    }
+  } else if (ctx === 'fyp') {
+    useFYPItem(itemId);
+    return;
+  }
+
+  // (boss MCQ re-enable) — skip/bomb/allnighter/stackoverflow already return early
+  if (ctx === 'boss' && ef.type !== 'skip' && ef.type !== 'bomb' && ef.type !== 'allnighter' && ef.type !== 'stackoverflow') {
+    G.battleLock = false;
+    document.querySelectorAll('#battle-moves .mbtn').forEach(b => {
+      if (!b.classList.contains('full-row')) b.disabled = false;
+    });
+  }
+}
+
+/* ══════════════════════════════════════════
+   YEAR 4 — FYP TURN-BASED BOSS BATTLE
+══════════════════════════════════════════ */
+function loadFYPMoves() {
+  G.battleLock = false;
+
+  // Apply chip damage (Citation Missing) at start of player turn
+  if (G.citationChip) {
+    const chip = 8;
+    G.hp = Math.max(0, G.hp - chip);
+    refreshPlayerHP();
+    flashScreen();
+    if (G.hp <= 0) { gameOverBoss(); return; }
+  }
+
+  // If player is stunned (Supervisor Ghosted / Different Approach), skip their turn
+  if (G.fypBlocked) {
+    G.fypBlocked = false;
+    const stunMsg = G.citationChip
+      ? 'Citation missing... -8 HP!\nYou\'re too rattled to act.\nTHE FYP attacks!'
+      : 'You\'re too shaken to act.\nTHE FYP attacks while you spiral...';
+    typeText('battle-dialogue', stunMsg, () => {
+      setTimeout(fypBossAttack, 800);
+    }, 900);
+    return;
+  }
+
+  const chipNote = G.citationChip ? '\n⚠ CITATION MISSING: -8 HP each turn!' : '';
+  const allNighterLabel = G.allNighterUsed ? 'ALL NIGHTER (used)' : 'ALL NIGHTER';
+  const allNighterSub   = G.allNighterUsed ? 'Already spent' : 'High dmg, costs HP. Once only.';
+  const boostNote = G.pendingPint ? ' ★BOOSTED' : '';
+
+  document.getElementById('battle-moves').innerHTML = `
+    <button class="mbtn" onclick="pickFYPMove('github')">
+      💻 PUSH TO GITHUB${boostNote}<br><span style="color:#9090b0;font-size:5.5px">Standard attack — reliable commit</span>
+    </button>
+    <button class="mbtn" ${G.allNighterUsed ? 'disabled' : ''} onclick="pickFYPMove('allnighter')">
+      ⚡ ${allNighterLabel}<br><span style="color:#9090b0;font-size:5.5px">${allNighterSub}</span>
+    </button>
+    <button class="mbtn" onclick="pickFYPMove('stackoverflow')">
+      🔍 STACK OVERFLOW${boostNote}<br><span style="color:#9090b0;font-size:5.5px">Medium dmg — usually works</span>
+    </button>
+    <button class="mbtn" ${G.items.length === 0 ? 'disabled' : ''} onclick="openItemOverlay('fyp')">
+      🎒 USE ITEM<br><span style="color:#9090b0;font-size:5.5px">${G.items.length === 0 ? 'No items' : 'Deploy a collected item'}</span>
+    </button>`;
+
+  typeText('battle-dialogue', 'What will STUDENT do?' + chipNote, null, 0);
+}
+
+function pickFYPMove(move) {
+  if (G.battleLock) return;
+  G.battleLock = true;
+  document.querySelectorAll('#battle-moves .mbtn').forEach(b => b.disabled = true);
+
+  if (move === 'github') {
+    let dmg = 18 + Math.floor(Math.random() * 10);
+    const boosted = G.pendingPint;
+    if (boosted) { dmg *= 2; G.pendingPint = false; }
+    G.bossHP = Math.max(0, G.bossHP - dmg);
+    refreshBossHP();
+    launchProjectile('player', '💻', () => {
+      hurtSpriteEl('enemy-spr');
+      const msg = boosted
+        ? '💻 PUSH TO GITHUB — DOUBLE COMMIT!\nBoosted by GitHub Commit! -' + dmg + ' FYP HP!'
+        : '💻 PUSH TO GITHUB!\nCode committed — -' + dmg + ' FYP HP!';
+      typeText('battle-dialogue', msg, () => {
+        if (G.bossHP <= 0) { bossDefeated(); return; }
+        checkFYPPhase2(() => setTimeout(fypBossAttack, 600));
+      });
+    });
+
+  } else if (move === 'allnighter') {
+    if (G.allNighterUsed) { loadFYPMoves(); return; }
+    G.allNighterUsed = true;
+    const dmg = 45;
+    const cost = 15;
+    G.bossHP = Math.max(0, G.bossHP - dmg);
+    G.hp = Math.max(0, G.hp - cost);
+    refreshBossHP(); refreshPlayerHP();
+    launchProjectile('player', '⚡', () => {
+      hurtSpriteEl('enemy-spr'); flashScreen();
+      typeText('battle-dialogue', '⚡ ALL NIGHTER!\n5am coding session — -' + dmg + ' FYP HP!\nCosts you ' + cost + ' HP. One-time use.', () => {
+        if (G.bossHP <= 0) { bossDefeated(); return; }
+        if (G.hp <= 0) { gameOverBoss(); return; }
+        checkFYPPhase2(() => setTimeout(fypBossAttack, 600));
+      });
+    });
+
+  } else if (move === 'stackoverflow') {
+    let dmg = 25 + Math.floor(Math.random() * 10);
+    const boosted = G.pendingPint;
+    if (boosted) { dmg *= 2; G.pendingPint = false; }
+    const hit = Math.random() < 0.75;
+    if (hit) {
+      G.bossHP = Math.max(0, G.bossHP - dmg);
+      refreshBossHP();
+      launchProjectile('player', '🔍', () => {
+        hurtSpriteEl('enemy-spr');
+        const msg = boosted
+          ? '🔍 STACK OVERFLOW — BOOSTED!\nSomehow it worked — -' + dmg + ' FYP HP!'
+          : '🔍 STACK OVERFLOW!\nFound an answer from 2015 — -' + dmg + ' FYP HP!';
+        typeText('battle-dialogue', msg, () => {
+          if (G.bossHP <= 0) { bossDefeated(); return; }
+          checkFYPPhase2(() => setTimeout(fypBossAttack, 600));
+        });
+      });
+    } else {
+      if (boosted) G.pendingPint = false;
+      typeText('battle-dialogue', '🔍 STACK OVERFLOW!\n"Question closed as duplicate."\nDoes nothing.', () => {
+        setTimeout(fypBossAttack, 600);
+      });
+    }
+  }
+}
+
+function checkFYPPhase2(callback) {
+  if (!G.fypPhase2 && G.bossHP <= G.bossMaxHP * 0.5) {
+    G.fypPhase2 = true;
+    G.fypPhase2Announced = true;
+    hurtSpriteEl('enemy-spr');
+    typeText('battle-dialogue',
+      '⚠ THE FYP ENTERS SECOND SEMESTER!\n\n"The scope has... expanded."\n\nIt\'s faster. Angrier. The deadline moved closer.',
+      callback, 1400);
+    return;
+  }
+  callback();
+}
+
+function fypBossAttack() {
+  // Boss loses turn if stunned by Supervisor Reply item
+  if (G.fypStunned) {
+    G.fypStunned = false;
+    typeText('battle-dialogue',
+      '📧 THE SUPERVISOR REPLIED!\nTHE FYP is frozen in confusion.\nEnemy loses its turn.', () => {
+        setTimeout(loadFYPMoves, 700);
+      });
+    return;
+  }
+
+  // Phase 2 weights more dangerous attacks
+  const pool = G.fypPhase2
+    ? ['crash','crash','citation','citation','scopecreep','ghost','approach']
+    : ['scopecreep','ghost','crash','citation','approach'];
+  const attack = pool[Math.floor(Math.random() * pool.length)];
+
+  if      (attack === 'scopecreep') fypScopeCreep();
+  else if (attack === 'ghost')      fypSupervisorGhosted();
+  else if (attack === 'crash')      fypSystemCrash();
+  else if (attack === 'citation')   fypCitationMissing();
+  else                              fypDifferentApproach();
+}
+
+function fypScopeCreep() {
+  const extra = G.fypPhase2 ? 22 : 14;
+  G.bossMaxHP += extra;
+  G.bossHP    += extra;
+  document.getElementById('e-hp-max').textContent = G.bossMaxHP;
+  refreshBossHP();
+  launchProjectile('enemy', '📋', () => {
+    typeText('battle-dialogue',
+      'SCOPE CREEP!\n"The client wants three more features."\nTHE FYP HP grew by +' + extra + '!', () => {
+        setTimeout(loadFYPMoves, 800);
+      });
+  });
+}
+
+function fypSupervisorGhosted() {
+  G.fypBlocked = true;
+  typeText('battle-dialogue',
+    'SUPERVISOR GHOSTED YOU!\n"Meeting? What meeting?"\nYou lose your next turn, spiralling...', () => {
+      setTimeout(loadFYPMoves, 800);
+    });
+}
+
+function fypSystemCrash() {
+  const dmg = G.fypPhase2 ? 34 : 24;
+  G.hp = Math.max(0, G.hp - dmg);
+  refreshPlayerHP();
+  launchProjectile('enemy', '💥', () => {
+    hurtSpriteEl('player-spr'); flashScreen();
+    typeText('battle-dialogue',
+      'SYSTEM CRASH!\n"Nothing compiles."\n-' + dmg + ' HP!', () => {
+        if (G.hp <= 0) { gameOverBoss(); return; }
+        setTimeout(loadFYPMoves, 600);
+      });
+  });
+}
+
+function fypCitationMissing() {
+  const dmg = G.fypPhase2 ? 14 : 10;
+  G.hp = Math.max(0, G.hp - dmg);
+  refreshPlayerHP();
+  launchProjectile('enemy', '📎', () => {
+    hurtSpriteEl('player-spr'); flashScreen();
+    if (!G.citationChip) {
+      G.citationChip = true;
+      typeText('battle-dialogue',
+        'CITATION MISSING!\n"Where are your references?"\n-' + dmg + ' HP + -8 HP each turn from now on!', () => {
+          if (G.hp <= 0) { gameOverBoss(); return; }
+          setTimeout(loadFYPMoves, 800);
+        });
+    } else {
+      typeText('battle-dialogue',
+        'CITATION MISSING — AGAIN!\n"Still no references."\n-' + dmg + ' HP!', () => {
+          if (G.hp <= 0) { gameOverBoss(); return; }
+          setTimeout(loadFYPMoves, 700);
+        });
+    }
+  });
+}
+
+function fypDifferentApproach() {
+  // Confuses player — fires a random bonus attack on top
+  typeText('battle-dialogue',
+    '"HAVE YOU CONSIDERED A DIFFERENT APPROACH?"\nEverything you built is questioned.\nA random crisis unfolds...', () => {
+      const bonus = ['crash','citation','scopecreep'][Math.floor(Math.random() * 3)];
+      setTimeout(() => {
+        if      (bonus === 'crash')      fypSystemCrash();
+        else if (bonus === 'citation')   fypCitationMissing();
+        else                             fypScopeCreep();
+      }, 900);
+    }, 1100);
+}
+
+function useFYPItem(itemId) {
+  const ef = ITEM_EFFECTS[itemId];
+  if (!ef) return;
+
+  if (ef.type === 'heal') {
+    G.hp = Math.min(G.maxHP, G.hp + ef.value);
+    refreshPlayerHP();
+    typeText('battle-dialogue', 'Used ' + itemId + '!\n+' + ef.value + ' HP restored.', () => {
+      setTimeout(fypBossAttack, 600);
+    }, 900);
+  } else if (ef.type === 'hint') {
+    // Supervisor Reply = stun the FYP for one turn
+    G.fypStunned = true;
+    typeText('battle-dialogue', '📧 SUPERVISOR REPLY!\nThey actually responded!\nTHE FYP loses its next turn.', () => {
+      setTimeout(fypBossAttack, 600);
+    }, 900);
+  } else if (ef.type === 'stackoverflow') {
+    const hit = Math.random() < 0.75;
+    if (hit) {
+      const dmg = 30;
+      G.bossHP = Math.max(0, G.bossHP - dmg);
+      refreshBossHP();
+      launchProjectile('player', '🔍', () => {
+        hurtSpriteEl('enemy-spr');
+        typeText('battle-dialogue', '💻 STACK OVERFLOW (2015)!\nStill relevant somehow — -' + dmg + ' FYP HP!', () => {
+          if (G.bossHP <= 0) { bossDefeated(); return; }
+          checkFYPPhase2(() => setTimeout(fypBossAttack, 600));
+        });
+      });
+    } else {
+      typeText('battle-dialogue', '💻 STACK OVERFLOW (2015)!\n"Question closed — off-topic."\nDoes absolutely nothing.', () => {
+        setTimeout(fypBossAttack, 600);
+      }, 900);
+    }
+  } else if (ef.type === 'pint') {
+    // GitHub Commit item = next attack does double damage
+    G.pendingPint = true;
+    typeText('battle-dialogue', '🐙 GITHUB COMMIT!\nCode staged — next attack does DOUBLE damage!', () => {
+      setTimeout(fypBossAttack, 600);
+    }, 900);
+  } else if (ef.type === 'skip') {
+    // Working Demo = deal 50 direct damage (demo speaks for itself)
+    const dmg = 50;
+    G.bossHP = Math.max(0, G.bossHP - dmg);
+    refreshBossHP();
+    launchProjectile('player', '💡', () => {
+      hurtSpriteEl('enemy-spr');
+      typeText('battle-dialogue', '💡 WORKING DEMO!\nThe system actually runs!\n-' + dmg + ' FYP HP! Super effective!', () => {
+        if (G.bossHP <= 0) { bossDefeated(); return; }
+        checkFYPPhase2(() => setTimeout(fypBossAttack, 600));
+      });
+    });
+  }
+}
+
+/* ══════════════════════════════════════════
+   SPRITES
+══════════════════════════════════════════ */
+function buildExamSprite() {
+  return `
+<div style="width:210px;height:240px;position:relative">
+  <div style="position:absolute;top:8px;left:22px;width:166px;height:208px;background:rgba(0,0,0,0.25)"></div>
+  <div style="position:absolute;top:0;left:14px;width:166px;height:208px;background:#eaeaea;border:5px solid #bbb">
+    <div style="position:absolute;top:0;left:0;right:0;height:32px;background:#e94560;border-bottom:4px solid #8a0a28">
+      <div style="font-family:'Press Start 2P';font-size:6.5px;color:#fff;text-align:center;line-height:32px;letter-spacing:1px">FINAL EXAM</div>
+    </div>
+    <div style="position:absolute;top:44px;left:10px;right:10px;height:3px;background:#ccc"></div>
+    <div style="position:absolute;top:56px;left:10px;right:10px;height:3px;background:#ccc"></div>
+    <div style="position:absolute;top:68px;left:10px;width:65px;height:3px;background:#ccc"></div>
+    <div style="position:absolute;top:82px;left:14px;width:46px;height:5px;background:#500;transform:rotate(10deg)"></div>
+    <div style="position:absolute;top:82px;right:14px;width:46px;height:5px;background:#500;transform:rotate(-10deg)"></div>
+    <div style="position:absolute;top:88px;left:14px;width:46px;height:46px;background:#1a1a2e;border:4px solid #e94560">
+      <div style="position:absolute;top:10px;left:10px;width:16px;height:16px;background:#e94560"></div>
+      <div style="position:absolute;top:13px;left:13px;width:9px;height:9px;background:#fff"></div>
+    </div>
+    <div style="position:absolute;top:88px;right:14px;width:46px;height:46px;background:#1a1a2e;border:4px solid #e94560">
+      <div style="position:absolute;top:10px;right:10px;width:16px;height:16px;background:#e94560"></div>
+      <div style="position:absolute;top:13px;right:13px;width:9px;height:9px;background:#fff"></div>
+    </div>
+    <div style="position:absolute;top:150px;left:28px;width:110px;height:28px;background:#500;border:4px solid #300">
+      <div style="position:absolute;top:5px;left:6px;width:13px;height:13px;background:#eaeaea"></div>
+      <div style="position:absolute;top:5px;left:25px;width:13px;height:13px;background:#eaeaea"></div>
+      <div style="position:absolute;top:5px;left:44px;width:13px;height:13px;background:#eaeaea"></div>
+      <div style="position:absolute;top:5px;left:63px;width:13px;height:13px;background:#eaeaea"></div>
+      <div style="position:absolute;top:5px;left:82px;width:13px;height:13px;background:#eaeaea"></div>
+    </div>
+    <div style="position:absolute;bottom:10px;left:10px;right:10px;height:3px;background:#ccc"></div>
+  </div>
+  <div style="position:absolute;top:110px;left:-8px;width:28px;height:9px;background:#ddd;border:3px solid #bbb;transform:rotate(-15deg)"></div>
+  <div style="position:absolute;top:100px;left:-14px;width:16px;height:16px;background:#ddd;border:3px solid #bbb;transform:rotate(25deg)"></div>
+  <div style="position:absolute;top:110px;right:-8px;width:28px;height:9px;background:#ddd;border:3px solid #bbb;transform:rotate(15deg)"></div>
+  <div style="position:absolute;top:100px;right:-14px;width:16px;height:16px;background:#ddd;border:3px solid #bbb;transform:rotate(-25deg)"></div>
+</div>`;
+}
+
+function buildEnemyBattleSprite(enemy) {
+  const c = enemy.shirtColor;
+  const bc = enemy.color;
+  if (enemy.id === 'newbar') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:8px;left:10px;width:20px;height:20px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:8px;right:10px;width:20px;height:20px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:60px;left:20px;width:60px;height:8px;background:#e74c3c;border-radius:2px"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:20px;background:#5d4037"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:${c};border:4px solid ${bc}"></div>
+      <div style="position:absolute;top:110px;right:6px;width:36px;height:56px;background:${c};border:4px solid ${bc};transform:rotate(20deg)">
+        <div style="position:absolute;bottom:0;left:4px;width:24px;height:28px;background:#f39c12;border:3px solid #d68910"></div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+    </div>`;
+  }
+  if (enemy.id === 'president') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:10px;left:8px;width:22px;height:22px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:10px;right:8px;width:22px;height:22px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:55px;left:15px;width:70px;height:10px;background:#e67e22"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:16px;background:#2c3e50"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:${c};border:4px solid ${bc}">
+        <div style="position:absolute;top:10px;left:50px;width:6px;height:60px;background:#f5f5f5"></div>
+        <div style="position:absolute;top:8px;left:44px;width:20px;height:8px;background:#e94560"></div>
+      </div>
+      <div style="position:absolute;top:100px;right:4px;width:30px;height:70px;background:#ecf0f1;border:3px solid #bdc3c7;transform:rotate(5deg)">
+        <div style="position:absolute;top:6px;left:4px;right:4px;height:3px;background:#95a5a6"></div>
+        <div style="position:absolute;top:14px;left:4px;right:4px;height:3px;background:#95a5a6"></div>
+        <div style="position:absolute;top:22px;left:4px;right:4px;height:3px;background:#95a5a6"></div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+    </div>`;
+  }
+  if (enemy.id === 'kev') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:12px;left:8px;width:24px;height:24px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:12px;right:8px;width:24px;height:24px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:62px;left:10px;width:80px;height:12px;background:#27ae60;border-radius:2px"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:18px;background:#d35400"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:${c};border:4px solid ${bc}">
+        <div style="position:absolute;top:8px;left:50px;width:40px;height:30px;background:rgba(255,255,255,0.15)"></div>
+      </div>
+      <div style="position:absolute;top:166px;left:22px;width:50px;height:54px;background:${c};border:3px solid ${bc}"></div>
+      <div style="position:absolute;top:80px;left:100px;width:50px;height:100px;background:${c};border:3px solid ${bc};transform:rotate(-60deg);transform-origin:top center"></div>
+    </div>`;
+  }
+  return `<div style="width:120px;height:140px;background:${c};border:4px solid ${bc};display:flex;align-items:center;justify-content:center;font-size:10px;color:white">?</div>`;
+}
+
+function buildPlayerBackSprite() {
+  return `<div style="width:100px;height:140px;position:relative">
+    <!-- Legs - dark jeans -->
+    <div style="position:absolute;bottom:16px;left:14px;width:26px;height:46px;background:#2c3e50;border:3px solid #1a252f"></div>
+    <div style="position:absolute;bottom:16px;right:14px;width:26px;height:46px;background:#2c3e50;border:3px solid #1a252f"></div>
+    <!-- White trainers -->
+    <div style="position:absolute;bottom:8px;left:9px;width:30px;height:11px;background:#f0f0f0;border:2px solid #ccc"></div>
+    <div style="position:absolute;bottom:8px;right:9px;width:30px;height:11px;background:#f0f0f0;border:2px solid #ccc"></div>
+    <div style="position:absolute;bottom:5px;left:8px;width:32px;height:5px;background:#999"></div>
+    <div style="position:absolute;bottom:5px;right:8px;width:32px;height:5px;background:#999"></div>
+    <!-- Red backpack (dominates the back view) -->
+    <div style="position:absolute;top:36px;left:12px;width:76px;height:56px;background:#c0392b;border:3px solid #922b21"></div>
+    <!-- Backpack main pocket -->
+    <div style="position:absolute;top:56px;left:20px;width:60px;height:30px;background:#a93226;border:2px solid #7b241c"></div>
+    <!-- Backpack zip line -->
+    <div style="position:absolute;top:54px;left:14px;right:14px;height:4px;background:#7b241c"></div>
+    <!-- Shoulder straps (visible on sides) -->
+    <div style="position:absolute;top:38px;left:20px;width:10px;height:52px;background:#922b21;border-right:2px solid #7b241c"></div>
+    <div style="position:absolute;top:38px;right:20px;width:10px;height:52px;background:#922b21;border-left:2px solid #7b241c"></div>
+    <!-- Navy hoodie arms -->
+    <div style="position:absolute;top:40px;left:0;width:16px;height:46px;background:#1a3a7a;border:3px solid #0a2060"></div>
+    <div style="position:absolute;top:40px;right:0;width:16px;height:46px;background:#1a3a7a;border:3px solid #0a2060"></div>
+    <!-- Hands -->
+    <div style="position:absolute;top:78px;left:-2px;width:16px;height:12px;background:#f5cba7;border:2px solid #d4a574"></div>
+    <div style="position:absolute;top:78px;right:-2px;width:16px;height:12px;background:#f5cba7;border:2px solid #d4a574"></div>
+    <!-- Hood behind head -->
+    <div style="position:absolute;top:14px;left:14px;width:72px;height:28px;background:#1a3a7a;border:3px solid #0a2060"></div>
+    <!-- Head (back view — hair only) -->
+    <div style="position:absolute;top:0;left:26px;width:48px;height:20px;background:#3d2b1f;border:3px solid #2c1a0e"></div>
+    <!-- Neck -->
+    <div style="position:absolute;top:14px;left:38px;width:24px;height:8px;background:#f5cba7"></div>
+  </div>`;
+}
+
+function buildDatabaseSprite() {
+  return `<div style="width:210px;height:240px;position:relative">
+    <div style="position:absolute;top:8px;left:18px;width:170px;height:210px;background:rgba(0,0,0,0.3)"></div>
+    <div style="position:absolute;top:0;left:10px;width:170px;height:210px;background:#0d0d1e;border:5px solid #e94560;box-shadow:0 0 18px rgba(233,69,96,0.6)">
+      <div style="position:absolute;top:0;left:0;right:0;height:30px;background:#0a0020;border-bottom:3px solid #e94560">
+        <div style="font-family:'Press Start 2P';font-size:5px;color:#e94560;text-align:center;line-height:30px;letter-spacing:1px">ERR_DATABASE</div>
+      </div>
+      <div style="position:absolute;top:36px;left:8px;right:8px">
+        <div style="font-family:'Press Start 2P';font-size:5px;color:#40c040;line-height:2">SELECT * FR▓▓</div>
+        <div style="font-family:'Press Start 2P';font-size:5px;color:#e94560;line-height:2">SYNTAX ERR██</div>
+        <div style="font-family:'Press Start 2P';font-size:5px;color:#40c040;line-height:2">WHERE id=N▓▓▓</div>
+        <div style="font-family:'Press Start 2P';font-size:5px;color:#f5a623;line-height:2">// CORRUPTED</div>
+      </div>
+      <div style="position:absolute;top:106px;left:14px;width:60px;height:60px;background:#0a001a;border:4px solid #e94560">
+        <div style="position:absolute;inset:6px;border:3px solid #e94560;animation:flicker 1.2s infinite"></div>
+        <div style="position:absolute;top:14px;left:14px;width:16px;height:16px;background:#e94560"></div>
+      </div>
+      <div style="position:absolute;top:106px;right:14px;width:60px;height:60px;background:#0a001a;border:4px solid #e94560">
+        <div style="position:absolute;inset:6px;border:3px solid #e94560;animation:flicker 0.9s 0.3s infinite"></div>
+        <div style="position:absolute;top:14px;right:14px;width:16px;height:16px;background:#e94560"></div>
+      </div>
+      <div style="position:absolute;bottom:14px;left:8px;right:8px;height:24px;background:#0a001a;border:3px solid #e94560;display:flex;align-items:center;justify-content:center">
+        <div style="font-family:'Press Start 2P';font-size:5px;color:#e94560;letter-spacing:1px">CORRUPTED</div>
+      </div>
+    </div>
+    <div style="position:absolute;top:90px;left:-10px;width:20px;height:8px;background:#e94560;opacity:0.7"></div>
+    <div style="position:absolute;top:90px;right:-10px;width:20px;height:8px;background:#e94560;opacity:0.7"></div>
+    <div style="position:absolute;top:110px;left:-14px;width:8px;height:20px;background:#e94560;opacity:0.5"></div>
+    <div style="position:absolute;top:110px;right:-14px;width:8px;height:20px;background:#e94560;opacity:0.5"></div>
+  </div>`;
+}
+
+function buildY2EnemyBattleSprite(enemy) {
+  if (enemy.id === 'guard') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#d4b896;border:4px solid #b8956c">
+        <div style="position:absolute;top:10px;left:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:10px;right:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:58px;left:15px;width:70px;height:10px;background:#2c3e50;border-radius:2px"></div>
+        <div style="position:absolute;top:-2px;left:-4px;right:-4px;height:26px;background:#1a252f;border-bottom:3px solid #2c3e50">
+          <div style="font-family:'Press Start 2P';font-size:5px;color:#f5a623;text-align:center;padding-top:6px">SECURITY</div>
+        </div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#1a252f;border:4px solid #0a1520">
+        <div style="position:absolute;top:10px;left:55px;width:30px;height:40px;background:#2c3e50;border:2px solid #3d5166"></div>
+        <div style="position:absolute;top:8px;left:48px;width:44px;height:8px;background:#f5a623;border:2px solid #d68910"></div>
+      </div>
+      <div style="position:absolute;top:100px;left:0;width:26px;height:60px;background:#1a252f;border:3px solid #0a1520;transform:rotate(-10deg)"></div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+    </div>`;
+  }
+  if (enemy.id === 'annoy') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:10px;left:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:10px;right:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:58px;left:20px;width:60px;height:8px;background:#8e44ad;border-radius:2px"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:18px;background:#6c3483">
+          <div style="position:absolute;top:3px;left:12px;width:76px;height:10px;background:#8e44ad"></div>
+        </div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#8e44ad;border:4px solid #6c3483">
+        <div style="position:absolute;top:14px;left:40px;width:60px;height:14px;background:#f5a623;border:2px solid #d68910"></div>
+        <div style="position:absolute;top:30px;left:44px;font-family:'Press Start 2P';font-size:4px;color:#6c3483">VOTE YES</div>
+      </div>
+      <div style="position:absolute;top:100px;right:2px;width:26px;height:65px;background:#ecf0f1;border:3px solid #bdc3c7">
+        <div style="position:absolute;top:6px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+        <div style="position:absolute;top:12px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+        <div style="position:absolute;top:18px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+    </div>`;
+  }
+  if (enemy.id === 'phoneguy') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:10px;left:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:10px;right:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:60px;left:15px;width:70px;height:12px;background:#e74c3c;border-radius:2px"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:16px;background:#c0392b"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#e74c3c;border:4px solid #922b21"></div>
+      <div style="position:absolute;top:80px;right:0;width:30px;height:60px;background:#1a1a2e;border:4px solid #333;border-radius:4px">
+        <div style="position:absolute;top:6px;left:3px;right:3px;bottom:6px;background:#3498db;border-radius:2px"></div>
+        <div style="position:absolute;top:8px;left:5px;font-family:'Press Start 2P';font-size:4px;color:#fff;line-height:1.8">📶</div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+    </div>`;
+  }
+  return `<div style="width:120px;height:140px;background:${enemy.shirtColor};border:4px solid ${enemy.color};display:flex;align-items:center;justify-content:center;font-size:10px;color:white">?</div>`;
+}
+
+function buildManagerSprite() {
+  return `<div style="width:210px;height:240px;position:relative">
+    <div style="position:absolute;top:8px;left:22px;width:166px;height:208px;background:rgba(0,0,0,0.25)"></div>
+    <div style="position:absolute;top:0;left:14px;width:166px;height:208px">
+      <!-- Head -->
+      <div style="position:absolute;top:0;left:33px;width:100px;height:90px;background:#d4b896;border:4px solid #b8956c">
+        <!-- Hair — neat, grey -->
+        <div style="position:absolute;top:0;left:0;right:0;height:22px;background:#888;border-bottom:3px solid #666"></div>
+        <!-- Glasses -->
+        <div style="position:absolute;top:28px;left:6px;width:36px;height:18px;background:transparent;border:3px solid #2c3e50;border-radius:2px"></div>
+        <div style="position:absolute;top:28px;right:6px;width:36px;height:18px;background:transparent;border:3px solid #2c3e50;border-radius:2px"></div>
+        <div style="position:absolute;top:35px;left:42px;width:16px;height:4px;background:#2c3e50"></div>
+        <!-- Eyes -->
+        <div style="position:absolute;top:31px;left:16px;width:12px;height:8px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:31px;right:16px;width:12px;height:8px;background:#1a1a2e"></div>
+        <!-- Disapproving mouth -->
+        <div style="position:absolute;top:64px;left:20px;width:60px;height:5px;background:#8B4513;border-radius:0 0 4px 4px;transform:scaleY(-1)"></div>
+      </div>
+      <!-- Navy blazer body -->
+      <div style="position:absolute;top:88px;left:13px;width:140px;height:80px;background:#1a252f;border:4px solid #0a1520">
+        <!-- White shirt collar -->
+        <div style="position:absolute;top:0;left:50px;width:40px;height:20px;background:#ecf0f1;border:2px solid #bdc3c7"></div>
+        <!-- Lapels -->
+        <div style="position:absolute;top:0;left:14px;width:40px;height:40px;background:#1a252f;border:2px solid #2c3e50;transform:rotate(15deg);transform-origin:top right"></div>
+        <div style="position:absolute;top:0;right:14px;width:40px;height:40px;background:#1a252f;border:2px solid #2c3e50;transform:rotate(-15deg);transform-origin:top left"></div>
+      </div>
+      <!-- Clipboard with spreadsheet -->
+      <div style="position:absolute;top:100px;right:-8px;width:38px;height:80px;background:#ecf0f1;border:3px solid #bdc3c7">
+        <div style="position:absolute;top:0;left:0;right:0;height:10px;background:#e74c3c;border-bottom:2px solid #c0392b"></div>
+        <div style="position:absolute;top:14px;left:3px;right:3px;height:2px;background:#7f8c8d"></div>
+        <div style="position:absolute;top:20px;left:3px;right:3px;height:2px;background:#7f8c8d"></div>
+        <div style="position:absolute;top:26px;left:3px;right:3px;height:2px;background:#e74c3c"></div>
+        <div style="position:absolute;top:32px;left:3px;right:3px;height:2px;background:#7f8c8d"></div>
+        <div style="position:absolute;top:38px;left:3px;right:3px;height:2px;background:#7f8c8d"></div>
+        <div style="position:absolute;top:44px;left:3px;right:8px;height:2px;background:#e74c3c"></div>
+      </div>
+      <!-- Legs -->
+      <div style="position:absolute;top:166px;left:23px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+      <div style="position:absolute;top:166px;left:83px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+      <!-- Sensible shoes -->
+      <div style="position:absolute;bottom:0;left:18px;width:54px;height:10px;background:#2c1a0e"></div>
+      <div style="position:absolute;bottom:0;left:78px;width:54px;height:10px;background:#2c1a0e"></div>
+    </div>
+  </div>`;
+}
+
+function buildY3EnemyBattleSprite(enemy) {
+  if (enemy.id === 'rivalintern') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:10px;left:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:10px;right:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:58px;left:15px;width:70px;height:10px;background:#1a5276;border-radius:2px"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:18px;background:#1a5276"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#2980b9;border:4px solid #1a5276">
+        <div style="position:absolute;top:10px;left:44px;width:52px;height:20px;background:#f5a623;border:2px solid #d68910"></div>
+        <div style="position:absolute;top:12px;left:48px;font-family:'Press Start 2P';font-size:4px;color:#1a1a2e">#1 INTERN</div>
+      </div>
+      <div style="position:absolute;top:100px;left:0;width:26px;height:56px;background:#2980b9;border:3px solid #1a5276"></div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+    </div>`;
+  }
+  if (enemy.id === 'linkedinwarrior') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:10px;left:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:10px;right:10px;width:20px;height:20px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:62px;left:22px;width:56px;height:8px;background:#0077b5"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:16px;background:#0a3d6b"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#0077b5;border:4px solid #0a3d6b"></div>
+      <div style="position:absolute;top:80px;right:-4px;width:32px;height:54px;background:#1a1a2e;border:4px solid #333;border-radius:4px">
+        <div style="position:absolute;top:6px;left:3px;right:3px;bottom:6px;background:#0077b5;border-radius:2px"></div>
+        <div style="position:absolute;top:10px;left:7px;font-family:'Press Start 2P';font-size:5px;color:#fff">in</div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+    </div>`;
+  }
+  if (enemy.id === 'dosser') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f0d9a0;border:4px solid #d4b870">
+        <div style="position:absolute;top:14px;left:10px;width:20px;height:16px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:14px;right:10px;width:20px;height:16px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:60px;left:18px;width:64px;height:12px;background:#d4a017;border-radius:4px"></div>
+        <div style="position:absolute;top:4px;left:0;right:0;height:18px;background:#6e4b1a"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#d4a017;border:4px solid #6e4b1a"></div>
+      <div style="position:absolute;top:110px;right:-4px;width:20px;height:44px;background:#d4a017;border:3px solid #6e4b1a">
+        <div style="position:absolute;bottom:0;left:2px;width:14px;height:20px;background:#6f4e37;border:3px solid #4a3020"></div>
+        <div style="position:absolute;bottom:18px;left:4px;width:10px;height:5px;background:#f0d9a0"></div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+    </div>`;
+  }
+  return `<div style="width:120px;height:140px;background:${enemy.shirtColor};border:4px solid ${enemy.color};display:flex;align-items:center;justify-content:center;font-size:10px;color:white">?</div>`;
+}
+
+function buildFYPSprite() {
+  return `<div style="width:210px;height:240px;position:relative">
+    <div style="position:absolute;top:8px;left:22px;width:166px;height:208px;background:rgba(0,0,0,0.3)"></div>
+    <!-- Giant glitching system / laptop screen -->
+    <div style="position:absolute;top:0;left:14px;width:166px;height:208px;background:#050510;border:5px solid #e94560;box-shadow:0 0 24px rgba(233,69,96,0.6)">
+      <!-- Browser/app top bar -->
+      <div style="position:absolute;top:0;left:0;right:0;height:24px;background:#1a0010;border-bottom:3px solid #e94560;display:flex;align-items:center;padding:0 6px;gap:4px">
+        <div style="width:7px;height:7px;background:#e94560;border-radius:50%"></div>
+        <div style="width:7px;height:7px;background:#f5a623;border-radius:50%"></div>
+        <div style="width:7px;height:7px;background:#333;border-radius:50%"></div>
+        <div style="font-family:'Press Start 2P';font-size:4px;color:#e94560;margin-left:4px">fyp_system.exe</div>
+      </div>
+      <!-- Build progress bar stuck -->
+      <div style="position:absolute;top:30px;left:8px;right:8px">
+        <div style="font-family:'Press Start 2P';font-size:4px;color:#9090b0;margin-bottom:3px">BUILD PROGRESS</div>
+        <div style="background:#0a0a1a;height:7px;border:2px solid #333">
+          <div style="width:47%;height:100%;background:linear-gradient(to right,#27ae60,#f5a623)"></div>
+        </div>
+        <div style="font-family:'Press Start 2P';font-size:4px;color:#e94560;text-align:right;margin-top:2px">47% — HUNG</div>
+      </div>
+      <!-- Error terminal -->
+      <div style="position:absolute;top:66px;left:8px;right:8px;background:#0a0010;border:2px solid #e94560;padding:4px">
+        <div style="font-family:'Press Start 2P';font-size:4px;color:#e94560;line-height:2">TypeError: cannot</div>
+        <div style="font-family:'Press Start 2P';font-size:4px;color:#f5a623;line-height:2">read 'undefined'</div>
+        <div style="font-family:'Press Start 2P';font-size:4px;color:#9090b0;line-height:2">at app.js:404</div>
+      </div>
+      <!-- Boss eyes — two glowing error popups -->
+      <div style="position:absolute;top:122px;left:8px;width:54px;height:34px;background:#1a0000;border:4px solid #e94560">
+        <div style="position:absolute;inset:5px;background:#e94560;animation:flicker 0.7s infinite"></div>
+        <div style="position:absolute;top:10px;left:10px;width:16px;height:12px;background:#fff"></div>
+      </div>
+      <div style="position:absolute;top:122px;right:8px;width:54px;height:34px;background:#1a0000;border:4px solid #e94560">
+        <div style="position:absolute;inset:5px;background:#e94560;animation:flicker 0.9s 0.25s infinite"></div>
+        <div style="position:absolute;top:10px;right:10px;width:16px;height:12px;background:#fff"></div>
+      </div>
+      <!-- Glitch scan lines -->
+      <div style="position:absolute;top:162px;left:0;right:0;height:3px;background:rgba(233,69,96,0.4)"></div>
+      <div style="position:absolute;top:168px;left:0;right:0;height:2px;background:rgba(245,166,35,0.3)"></div>
+      <!-- Status bar -->
+      <div style="position:absolute;bottom:8px;left:8px;right:8px;height:22px;background:#0a000a;border:3px solid #e94560;display:flex;align-items:center;justify-content:center">
+        <div style="font-family:'Press Start 2P';font-size:4px;color:#e94560">DEADLINE: TONIGHT</div>
+      </div>
+    </div>
+    <!-- Side glitch fragments -->
+    <div style="position:absolute;top:78px;left:4px;width:14px;height:5px;background:#e94560;opacity:0.8"></div>
+    <div style="position:absolute;top:86px;left:2px;width:10px;height:3px;background:#f5a623;opacity:0.6"></div>
+    <div style="position:absolute;top:78px;right:4px;width:14px;height:5px;background:#e94560;opacity:0.8"></div>
+    <div style="position:absolute;top:88px;right:2px;width:10px;height:3px;background:#f5a623;opacity:0.6"></div>
+  </div>`;
+}
+
+function buildY4EnemyBattleSprite(enemy) {
+  if (enemy.id === 'feralstudent') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f0d9a0;border:4px solid #d4b870">
+        <!-- Messy hair, stressed look -->
+        <div style="position:absolute;top:-6px;left:-4px;right:-4px;height:22px;background:#3d2b1f"></div>
+        <div style="position:absolute;top:-8px;left:6px;width:8px;height:14px;background:#3d2b1f;transform:rotate(20deg)"></div>
+        <div style="position:absolute;top:-8px;right:6px;width:8px;height:14px;background:#3d2b1f;transform:rotate(-20deg)"></div>
+        <div style="position:absolute;top:-6px;left:24px;width:8px;height:12px;background:#3d2b1f;transform:rotate(10deg)"></div>
+        <!-- Bags under eyes -->
+        <div style="position:absolute;top:14px;left:8px;width:22px;height:20px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:14px;right:8px;width:22px;height:20px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:32px;left:8px;width:22px;height:5px;background:#6b4c9a;border-radius:2px;opacity:0.6"></div>
+        <div style="position:absolute;top:32px;right:8px;width:22px;height:5px;background:#6b4c9a;border-radius:2px;opacity:0.6"></div>
+        <!-- Mouth — stressed frown -->
+        <div style="position:absolute;top:62px;left:18px;width:64px;height:8px;background:#7f8c8d;border-radius:0 0 6px 6px;transform:scaleY(-1)"></div>
+      </div>
+      <!-- Grey hoodie — messy, lived in -->
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#7f8c8d;border:4px solid #5d6d7e">
+        <div style="position:absolute;top:8px;left:30px;font-family:'Press Start 2P';font-size:5px;color:#ecf0f1;line-height:1.6">SEND</div>
+        <div style="position:absolute;top:20px;left:28px;font-family:'Press Start 2P';font-size:5px;color:#e94560">HELP</div>
+      </div>
+      <div style="position:absolute;top:106px;right:4px;width:28px;height:60px;background:#1a1a2e;border:3px solid #333;border-radius:3px">
+        <div style="position:absolute;top:4px;left:2px;right:2px;bottom:4px;background:#2980b9;border-radius:2px"></div>
+        <div style="position:absolute;top:8px;left:4px;font-family:'Press Start 2P';font-size:4px;color:#fff;line-height:1.6">📄</div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+    </div>`;
+  }
+  if (enemy.id === 'fypsupervisor') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#d4b896;border:4px solid #b8956c">
+        <!-- Neat hair, reading glasses -->
+        <div style="position:absolute;top:0;left:0;right:0;height:18px;background:#555;border-bottom:2px solid #444"></div>
+        <!-- Glasses -->
+        <div style="position:absolute;top:24px;left:6px;width:32px;height:16px;border:3px solid #2c3e50;border-radius:2px"></div>
+        <div style="position:absolute;top:24px;right:6px;width:32px;height:16px;border:3px solid #2c3e50;border-radius:2px"></div>
+        <div style="position:absolute;top:30px;left:38px;width:24px;height:3px;background:#2c3e50"></div>
+        <div style="position:absolute;top:26px;left:10px;width:14px;height:8px;background:#1a1a2e"></div>
+        <div style="position:absolute;top:26px;right:10px;width:14px;height:8px;background:#1a1a2e"></div>
+        <!-- Thin tight-lipped mouth -->
+        <div style="position:absolute;top:62px;left:20px;width:60px;height:4px;background:#8B4513"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#2980b9;border:4px solid #1a5276">
+        <div style="position:absolute;top:8px;left:44px;width:52px;height:14px;background:#ecf0f1;border:2px solid #bdc3c7"></div>
+        <div style="position:absolute;top:10px;left:48px;font-family:'Press Start 2P';font-size:4px;color:#1a1a2e">SUPERVISOR</div>
+      </div>
+      <div style="position:absolute;top:100px;left:0;width:26px;height:65px;background:#2980b9;border:3px solid #1a5276"></div>
+      <div style="position:absolute;top:106px;right:0;width:24px;height:56px;background:#ecf0f1;border:3px solid #bdc3c7">
+        <div style="position:absolute;top:6px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+        <div style="position:absolute;top:12px;left:3px;right:3px;height:2px;background:#e74c3c"></div>
+        <div style="position:absolute;top:18px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+        <div style="position:absolute;top:24px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#1a252f;border:3px solid #0a1520"></div>
+    </div>`;
+  }
+  if (enemy.id === 'otherlecturer') {
+    return `<div style="width:180px;height:220px;position:relative;margin:auto">
+      <div style="position:absolute;top:0;left:40px;width:100px;height:90px;background:#f5cba7;border:4px solid #d4a574">
+        <div style="position:absolute;top:0;left:0;right:0;height:20px;background:#3d1a4a;border-bottom:3px solid #5a1a6a"></div>
+        <div style="position:absolute;top:10px;left:10px;width:22px;height:22px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:10px;right:10px;width:22px;height:22px;background:#1a1a2e;border-radius:2px"></div>
+        <div style="position:absolute;top:60px;left:15px;width:70px;height:10px;background:#6c3483;border-radius:2px"></div>
+      </div>
+      <div style="position:absolute;top:88px;left:20px;width:140px;height:80px;background:#8e44ad;border:4px solid #6c3483">
+        <div style="position:absolute;top:10px;left:28px;font-family:'Press Start 2P';font-size:4px;color:#ecf0f1;line-height:2">EXTRA<br>ASSIGNMENT</div>
+      </div>
+      <div style="position:absolute;top:96px;right:0;width:32px;height:72px;background:#ecf0f1;border:3px solid #bdc3c7">
+        <div style="position:absolute;top:0;left:0;right:0;height:10px;background:#8e44ad"></div>
+        <div style="position:absolute;top:14px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+        <div style="position:absolute;top:20px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+        <div style="position:absolute;top:26px;left:3px;width:14px;height:2px;background:#e74c3c"></div>
+        <div style="position:absolute;top:32px;left:3px;right:3px;height:2px;background:#95a5a6"></div>
+        <div style="position:absolute;top:38px;left:3px;right:3px;height:2px;background:#e74c3c"></div>
+      </div>
+      <div style="position:absolute;top:166px;left:30px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+      <div style="position:absolute;top:166px;left:90px;width:50px;height:54px;background:#2c3e50;border:3px solid #1a252f"></div>
+    </div>`;
+  }
+  return `<div style="width:120px;height:140px;background:${enemy.shirtColor};border:4px solid ${enemy.color};display:flex;align-items:center;justify-content:center;font-size:10px;color:white">?</div>`;
+}
+
+/* ══════════════════════════════════════════
+   SHARED UTILITIES
+══════════════════════════════════════════ */
+let dialogueTimer = null;
+
+function typeText(elId, text, done, delay) {
+  if (delay === undefined) delay = 700;
+  if (dialogueTimer) clearInterval(dialogueTimer);
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.textContent = '';
+  let i = 0;
+  dialogueTimer = setInterval(() => {
+    el.textContent += text[i++];
+    if (i >= text.length) {
+      clearInterval(dialogueTimer);
+      dialogueTimer = null;
+      if (done) setTimeout(done, delay);
+    }
+  }, 22);
+}
+
+function launchProjectile(attacker, emoji, onDone) {
+  const field = document.getElementById('boss-field');
+  const p = document.createElement('div');
+  p.textContent = emoji;
+  p.style.cssText = 'position:absolute;font-size:28px;z-index:50;pointer-events:none;line-height:1;';
+  if (attacker === 'player') {
+    p.style.animation = 'flyRight 0.55s ease-in forwards';
+    p.style.left = '130px'; p.style.top = '210px';
+  } else if (attacker === 'enemy') {
+    p.style.animation = 'flyLeft 0.55s ease-in forwards';
+    p.style.left = '540px'; p.style.top = '55px';
+  } else {
+    p.style.animation = 'fizz 0.45s ease-out forwards';
+    p.style.left = '130px'; p.style.top = '210px';
+  }
+  field.appendChild(p);
+  setTimeout(() => { p.remove(); onDone(); }, attacker === 'fizzle' ? 500 : 650);
+}
+
+function hurtSpriteEl(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.style.animation = 'hurtAnim 0.55s ease';
+  el.style.filter = 'brightness(4) saturate(0)';
+  setTimeout(() => { el.style.animation = ''; el.style.filter = ''; }, 560);
+}
+
+function flashScreen() {
+  const d = document.createElement('div');
+  d.className = 'dmg-flash';
+  document.getElementById('game').appendChild(d);
+  setTimeout(() => d.remove(), 380);
+}
+</script>
+</body>
+</html>
